@@ -1,0 +1,28 @@
+# Implementation Plan
+
+Follows PRD §16 / the master instructions; one branch/review per phase; mock data first, Supabase wired per phase.
+
+| Phase | Scope | Figma frames |
+|---|---|---|
+| 0 | Scaffold Next.js, tokens from DESIGN_SYSTEM, Plus Jakarta Sans, shadcn base, lint/typecheck CI | — |
+| 1 Foundation | Shared components (§6), AppShell, bottom nav + desktop side-nav, top-bar variants, FAB, mock data | 3:3460 welcome, 3:5006 sign-in (visual) |
+| 2 Home | All Home sections + 4 empty states (PRD 5.3) | 3:2756, 3:3174 |
+| 3 Activity Plan | Room templates, new/edit activity, schedule & repeat sheet, assignment, completion + stars (DB-backed, first real Supabase work) | 3:5973, 3:3889, 3:3973, 3:4318, 3:4444, 3:4601, 3:4735, 3:4825 |
+| 4 Inventory + Grocery | List, stepper, low-stock banner, add/edit sheet, grocery list + sync, transactions. Receipt OCR/photo deferred | 3:6343, 3:6624 (Grocery has **no frame**) |
+| 5 Meal Plan | Calendar, meals, missing ingredients | 3:6241 |
+| 6 Article Library | Save link, create content, steps, comments | 3:6821, 3:6968, 3:7101 |
+| 7 Family + Auth | Auth, onboarding (join/create + 9 steps), roles/RLS, profile, invite | 3:5356…3:3815, 3:7234, 3:7552, 3:7783 |
+| 8 Launch | Tests, responsive QA, security review, Vercel | — |
+
+Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)** so Phases 3–6 build on real data instead of being rewired later. Needs your OK.
+
+## Gaps / open questions
+1. **Primary green**: `#29A35B` (fails contrast 3.2:1) vs `#006B2C`. Recommend `#006B2C` for filled buttons.
+2. **Navigation**: Figma has two 4-tab navs (Home/Activity/Inventory/Library vs Home/Tasks/Meals/Family); PRD lists 6 modules. Recommend 5 mobile tabs (Home, Activity, Inventory, Meals, Library) with Family via header avatar, and full 6-item side-nav on desktop.
+3. **Language**: UI mixes Indonesian and English. Recommend i18n (`id` default? `en`?) — which is primary?
+4. **Icons**: PRD says Lucide; Figma uses mixed sets. Recommend Lucide (map to nearest glyph).
+5. **Brand**: PRD says purple+green; Figma is green-led with lavender accents — following Figma.
+6. **Missing designs**: Grocery screen, desktop/tablet layouts, auth sign-up/reset, article creation form, loading/error/disabled states, bottom-sheet specs, Home empty states other than zero-state, dark mode.
+7. **Star reward**: Figma shows "+3 ⭐" and "+30 XP" chips; PRD says 3 stars. Treat XP as presentation only?
+8. Figma node screenshots can't be downloaded in this sandbox (figma.com blocked by proxy); I view them inline via MCP, which is sufficient.
+9. Supabase project: need URL/anon key (env) when Phase 3 starts; no secrets in repo.

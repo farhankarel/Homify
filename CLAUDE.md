@@ -1,0 +1,23 @@
+# Homify — Claude Code Guide
+
+Family & home management web app (mobile-first, responsive). Stack: Next.js (App Router) · TypeScript (strict) · Tailwind · shadcn/ui · Lucide · Supabase (Postgres/Auth/Storage) · Vercel.
+
+## Sources of truth
+- Product: `docs/PRD.md` (do not add major features that conflict with it).
+- Visual: Figma file `2wF8Vy4frHoV19mCqpdf8d`, section `4:7882` via Figma MCP. Distilled in `docs/DESIGN_SYSTEM.md` — use that first; open Figma only for the screen being built.
+- Architecture: `docs/PROJECT_STRUCTURE.md`, `docs/DATA_MODEL.md`, `docs/IMPLEMENTATION_PLAN.md`.
+
+## Rules
+- Reproduce Figma; no redesign, no invented colors/typography. Document any deviation in `docs/DESIGN_SYSTEM.md`.
+- Tokens only (CSS variables / Tailwind theme); no raw hex in components.
+- Reuse components in `src/components`; feature code in `src/features/<name>`.
+- Server components by default; `"use client"` only for interactivity.
+- Permissions/household isolation enforced by Postgres RLS, never UI-only. Never expose the service-role key to the browser. Validate input on the server (zod).
+- Stars: one award per activity *occurrence* (DB unique constraint). Grocery: no duplicates (partial unique index).
+- Never describe mock-data features as backend-connected; label mock data in reports.
+- Work module by module (see plan); don't start the next module without approval.
+- Before commit: `npm run lint && npm run typecheck && npm run build`. Never commit secrets.
+- Branch for this session: `claude/dreamy-einstein-k501eu`. Do not open PRs unless asked.
+
+## Workflow per module
+Read PRD section → inspect only that Figma screen → plan (reuse/create/data/states) → implement → verify (visual, responsive, loading/error/empty, tsc, lint) → report (done, files, mock vs real, issues, next).
