@@ -60,3 +60,7 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - Migration 0007: `inventory_items.room_id` (+ rebuilt `inventory_status` view). Figma: `3:6343` list, `3:6624`/`3:4825` Add New Item.
 - Deviations: no settings gear / filter button (no function yet); Restock List filters low/out items until Grocery exists; edit/delete item added (tap name); duplicate = same name + location is blocked in the UI.
 - Home inventory/meals/articles now query `inventory_items`, `meals`, `contents`; mock data module removed. Grocery row removed from Home (no grocery data/prices exist).
+
+## Profile / Family (done: code complete)
+- Figma `3:7234` Family, `3:7552` Member Progress, `3:7783` Invite. Migration 0008.
+- Deviations: no photos (initials / home icon), no gear button, no "Change Family Picture", "Manage Permissions" merged into "Manage Family Members & Roles", no Pending Invitations (join by code is immediate; adults can already remove members), history shows due time (not completion time), "On Track" badge at >= 70% (assumption). Joiners default to role adult (owner can change roles). Invitation link = /setup/join?code=CODE (recipient must sign in first, then open the link again).

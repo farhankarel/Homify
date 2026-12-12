@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { ActivityRow, Member, Room } from "./types";
+import type { ActivityRow, Member, Role, Room } from "./types";
 
 /** Signed-in user's household context for Activity pages. Must run inside <Suspense> (reads cookies). */
 export async function getActivityContext() {
@@ -13,14 +13,15 @@ export async function getActivityContext() {
   if (!me) redirect("/setup");
   const householdId = me.household_id as string;
   const [{ data: memberRows }, { data: roomRows }] = await Promise.all([
-    supabase.from("household_members").select("id, display_name, user_id").eq("household_id", householdId).order("created_at"),
+    supabase.from("household_members").select("id, display_name, user_id, role, created_at").eq("household_id", householdId).order("created_at"),
     supabase.from("rooms").select("id, name, category").eq("household_id", householdId).order("created_at"),
   ]);
-  const members: Member[] = (memberRows ?? []).map((m) => ({ id: m.id, name: m.display_name, isMe: m.user_id === auth.user.id }));
+  const members: Member[] = (memberRows ?? []).map((m) => ({ id: m.id, name: m.display_name, isMe: m.user_id === auth.user.id, role: m.role as Role, joinedAt: m.created_at as string }));
   const rooms: Room[] = (roomRows ?? []).map((r) => ({ id: r.id, name: r.name, category: r.category }));
   return {
     supabase, userId: auth.user.id, householdId, myMemberId: me.id as string,
     householdName: (me.households as unknown as { name: string } | null)?.name ?? "My home",
+    myRole: me.role as Role, isOwner: me.role === "owner",
     canManage: me.role === "owner" || me.role === "adult", members, rooms,
   };
 }

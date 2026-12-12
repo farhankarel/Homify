@@ -17,3 +17,12 @@ export function weekRange(day: string) {
   const from = addDays(day, -((dow + 6) % 7));
   return { from, to: addDays(from, 6) };
 }
+
+const clockFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", hour: "numeric", minute: "2-digit", hour12: true });
+const shortFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });
+/** "Today, 9:30 AM" / "Yesterday, 6:15 PM" / "8 Dec, 7:00 AM". */
+export function relativeDayTime(iso: string, today: string) {
+  const d = jakartaDay(iso);
+  const when = d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : d === addDays(today, 1) ? "Tomorrow" : shortFmt.format(new Date(iso));
+  return `${when}, ${clockFmt.format(new Date(iso))}`;
+}

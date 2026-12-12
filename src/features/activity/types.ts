@@ -1,4 +1,5 @@
-export type Member = { id: string; name: string; isMe: boolean };
+export type Role = "owner" | "adult" | "child" | "helper";
+export type Member = { id: string; name: string; isMe: boolean; role: Role; joinedAt: string };
 export type Room = { id: string; name: string; category: string | null };
 export type ActivityRow = {
   id: string; title: string; note: string | null; roomId: string | null; assignedId: string | null;

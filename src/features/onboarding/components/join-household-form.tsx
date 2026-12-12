@@ -10,10 +10,10 @@ import { useOnboarding } from "../context";
 
 const LEN = 6;
 
-export function JoinHouseholdForm() {
+export function JoinHouseholdForm({ initialCode = "" }: { initialCode?: string }) {
   const router = useRouter();
   const { update } = useOnboarding();
-  const [chars, setChars] = useState<string[]>(Array(LEN).fill(""));
+  const [chars, setChars] = useState<string[]>(() => Array.from({ length: LEN }, (_, i) => initialCode.toUpperCase().replace(/[^A-Z0-9]/g, "")[i] ?? ""));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
