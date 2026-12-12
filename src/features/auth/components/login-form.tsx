@@ -1,0 +1,66 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/text-field";
+
+const Google = () => (
+  <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
+    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
+    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
+    <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z" />
+    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z" />
+  </svg>
+);
+const Apple = () => (
+  <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
+    <path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+  </svg>
+);
+
+/** MOCK auth: validates the fields and continues. Real Supabase Auth (email/Google/Apple) is Phase 7. */
+export function LoginForm() {
+  const router = useRouter();
+  const [id, setId] = useState("");
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState<{ id?: string; pw?: string }>({});
+
+  const go = () => router.push("/setup");
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const next: typeof err = {};
+    if (!id.trim()) next.id = "Enter your email or phone number";
+    if (pw.length < 6) next.pw = "Password must be at least 6 characters";
+    setErr(next);
+    if (!next.id && !next.pw) go();
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg bg-card p-5 shadow-soft">
+        <TextField label="Email or Phone Number" icon={<Mail className="size-5" />} placeholder="name@example.com or (555) 012-3456" autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} error={err.id} />
+        <div className="flex flex-col gap-2">
+          <TextField label="Password" type={show ? "text" : "password"} icon={<Lock className="size-5" />} placeholder="Enter your password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw}
+            trailing={<button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="inline-flex size-8 items-center justify-center rounded-full text-ink-2">{show ? <Eye className="size-5" /> : <EyeOff className="size-5" />}</button>} />
+          <Link href="/login" className="self-end text-xs font-semibold text-brand">Forgot Password?</Link>
+        </div>
+        <Button type="submit" size="lg" full>Sign In</Button>
+      </form>
+
+      <div className="my-6 flex items-center gap-3 text-xs text-ink-3"><span className="h-px flex-1 bg-outline/50" />or continue with<span className="h-px flex-1 bg-outline/50" /></div>
+      <div className="grid grid-cols-2 gap-3">
+        {[["Google", <Google key="g" />], ["Apple", <Apple key="a" />]].map(([n, i]) => (
+          <button key={n as string} onClick={go} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-outline/60 bg-card text-[13px] font-bold">{i}{n}</button>
+        ))}
+      </div>
+      <div className="mt-5 flex flex-col items-center gap-3">
+        <Button variant="elevated" size="lg" full onClick={go}>Continue as Guest</Button>
+        <p className="text-[11px] font-semibold">Try Homify without an account</p>
+      </div>
+    </>
+  );
+}

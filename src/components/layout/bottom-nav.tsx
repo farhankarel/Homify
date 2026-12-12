@@ -8,7 +8,7 @@ import { NAV_ITEMS } from "./nav-items";
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-outline/30 bg-canvas-alt/90 shadow-nav backdrop-blur-xl lg:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-outline/30 bg-canvas-alt/90 shadow-nav backdrop-blur-xl">
       <ul className="mx-auto flex h-16 max-w-[430px] items-stretch justify-around">
         {NAV_ITEMS.filter((i) => i.mobile).map(({ href, label, icon: Icon }) => {
           const active = path === href || path.startsWith(href + "/");

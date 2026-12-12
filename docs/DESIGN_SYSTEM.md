@@ -486,6 +486,9 @@ Fixes:
 - **Nav**: 5 mobile tabs (Home, Activity, Inventory, Meals, Library) + Family via header avatar; desktop side-nav lists all 6. Inactive label `#6E7B6C` instead of `#A0A0A0` (contrast).
 - **Icons**: Lucide (PRD) mapped to nearest Figma glyph.
 - **Images**: meal/article photos are gradient placeholders (Figma assets not downloadable in the build sandbox).
-- **Desktop/tablet**: not in Figma; Home uses a 2-column grid at `lg` with persistent side-nav (inference, needs review).
+- **Layout**: fixed to the Figma 430px column, centered on a `#EAEDF6` backdrop. No desktop/tablet layout by decision (no side-nav, no breakpoints).
 - Touch targets: checkbox has a 44px hit area via pseudo-element.
 - Tokens live in `src/app/globals.css` (`@theme`); Plus Jakarta Sans via `@fontsource-variable` (self-hosted, no Google Fonts request).
+- **Onboarding step counter**: Figma labels are inconsistent ("Step 1 of 10", "2 of 9", "4 of 9", "5 of 9"; step 3 is not drawn). Implemented as a continuous "Step N of 6" (size, kids, areas, inventory, then Done); receipt/manual/review are sub-screens of step 4.
+- **Primary button on SSO/setup** is `#006B2C` (Figma `#29A35B`), same token as the rest of the app.
+- **Hero illustration / logo glyph**: welcome hero is a gradient placeholder; logo uses Lucide `House` in magenta (Figma uses a house-with-smile glyph).

@@ -2,7 +2,7 @@ import { CalendarCheck, Home, Package, Users, UtensilsCrossed, BookOpen, type Lu
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; mobile: boolean };
 
-// Proposal pending approval: 5 mobile tabs; Family via header avatar on mobile, in side-nav on desktop.
+// 5 tabs; Family is reached from the header avatar (no desktop layout — app is fixed to the 430px Figma column).
 export const NAV_ITEMS: NavItem[] = [
   { href: "/home", label: "Home", icon: Home, mobile: true },
   { href: "/activity-plan", label: "Activity", icon: CalendarCheck, mobile: true },

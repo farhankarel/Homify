@@ -26,3 +26,8 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 7. **Star reward**: Figma shows "+3 ⭐" and "+30 XP" chips; PRD says 3 stars. Treat XP as presentation only?
 8. Figma node screenshots can't be downloaded in this sandbox (figma.com blocked by proxy); I view them inline via MCP, which is sufficient.
 9. Supabase project: need URL/anon key (env) when Phase 3 starts; no secrets in repo.
+
+## Progress (update)
+- Done (UI, mock): Phase 0–1 foundation, Home, SSO (3:3460, 3:5006), Group Family Setup (3:5356, 3:5306, 3:5264, 3:5459, 3:5406), onboarding 3:3507, 3:3585, 3:3687, 3:5540, 3:5604, 3:5080, 3:5686, 3:3815.
+- Next (blocked on Figma MCP quota): Set up activity (3:5973, 3:3889, 3:3973, 3:4318 + sheets 3:4444/3:4601/3:4735/3:4825), Set up inventory (3:6343, 3:6624), Profile (3:7234, 3:7552, 3:7783).
+- Desktop layout dropped from scope (430px only).

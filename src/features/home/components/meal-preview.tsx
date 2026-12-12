@@ -16,9 +16,9 @@ export function MealPreview({ meals }: { meals: Meal[] }) {
         <EmptyCard icon={<UtensilsCrossed className="size-8" />} title="Belum ada rencana makan" body="Susun menu hari ini atau minggu ini agar bahan yang kurang masuk ke daftar belanja." cta="Buat Meal Plan" href="/meal-plan" />
       ) : (
         <>
-          <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0">
+          <ul className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
             {meals.map((m) => (
-              <li key={m.id} className="w-44 shrink-0 snap-start overflow-hidden rounded-lg bg-card shadow-xs lg:w-auto">
+              <li key={m.id} className="w-44 shrink-0 snap-start overflow-hidden rounded-lg bg-card shadow-xs">
                 {/* Photo placeholder: Figma image assets not downloadable here; swap for real images. */}
                 <div className={cn("relative h-28 bg-gradient-to-br", photo[m.type])}>
                   <span className="absolute top-2 left-2 rounded-full bg-canvas-alt/90 px-2 py-0.5 text-[11px] font-bold tracking-[0.44px] backdrop-blur-sm">{m.time}</span>

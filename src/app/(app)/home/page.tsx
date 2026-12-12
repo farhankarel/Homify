@@ -29,7 +29,7 @@ export default function HomePage({ searchParams }: { searchParams: Promise<{ sta
 
 function HomeSkeleton() {
   return (
-    <main aria-busy className="mx-auto flex w-full max-w-[430px] flex-col gap-6 px-4 pt-20 lg:max-w-5xl lg:px-8">
+    <main aria-busy className="flex flex-col gap-6 px-4 pt-20">
       {[40, 28, 56, 40].map((h, i) => <div key={i} className="animate-pulse rounded-lg bg-sunken" style={{ height: h * 4 }} />)}
     </main>
   );
@@ -46,23 +46,19 @@ async function HomeContent({ searchParams }: { searchParams: Promise<{ state?: s
   return (
     <>
       <BrandHeader location={data.household.location} />
-      <main className="mx-auto w-full max-w-[430px] px-4 pt-2 lg:max-w-5xl lg:px-8">
+      <main className="px-4 pt-2">
         <div className="mb-5">
           <h1 className="text-xl leading-7 font-bold tracking-[-0.5px]">{greeting(hour)}, {data.household.greetingName}! 👋</h1>
           <p className="text-xs text-ink-2">Mari buat hari ini menyenangkan di rumah.</p>
         </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-8">
-          <div className="flex min-w-0 flex-col gap-6">
-            <WeeklyTarget target={data.target} />
-            <DateSwitcher initialISO={now.toISOString()} />
-            <TodayActivities key={scenario} initial={data.activities} unassigned={data.activitiesUnassigned} />
-            <MealPreview meals={data.meals} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <RoomGrid rooms={data.rooms} />
-            <InventorySummary inventory={data.inventory} grocery={data.grocery} />
-            <ArticlePreview articles={data.articles} />
-          </div>
+        <div className="flex flex-col gap-6">
+          <WeeklyTarget target={data.target} />
+          <DateSwitcher initialISO={now.toISOString()} />
+          <TodayActivities key={scenario} initial={data.activities} unassigned={data.activitiesUnassigned} />
+          <RoomGrid rooms={data.rooms} />
+          <MealPreview meals={data.meals} />
+          <InventorySummary inventory={data.inventory} grocery={data.grocery} />
+          <ArticlePreview articles={data.articles} />
         </div>
       </main>
       <Fab href="/activity-plan" label="Add activity" />

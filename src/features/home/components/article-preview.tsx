@@ -6,9 +6,9 @@ export function ArticlePreview({ articles }: { articles: Article[] }) {
   return (
     <section className="flex flex-col gap-3">
       <SectionHeader title="Ideas for Your Home & Family" aside="Explore Library" href="/articles" asideClassName="text-on-lavender" />
-      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0">
+      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
         {articles.map((a) => (
-          <li key={a.id} className="w-52 shrink-0 overflow-hidden rounded-lg bg-card shadow-soft lg:w-auto">
+          <li key={a.id} className="w-52 shrink-0 overflow-hidden rounded-lg bg-card shadow-soft">
             <div className="h-24 bg-gradient-to-br from-tint to-periwinkle" aria-hidden />
             <div className="flex flex-col gap-1.5 p-3">
               <div className="flex items-center justify-between">

@@ -1,6 +1,6 @@
 # Homify — Claude Code Guide
 
-Family & home management web app (mobile-first, responsive). Stack: Next.js (App Router) · TypeScript (strict) · Tailwind · shadcn/ui · Lucide · Supabase (Postgres/Auth/Storage) · Vercel.
+Family & home management web app. **Fixed to the Figma 430px column — no desktop/tablet layout, no responsive breakpoints.** Stack: Next.js (App Router) · TypeScript (strict) · Tailwind · shadcn/ui · Lucide · Supabase (Postgres/Auth/Storage) · Vercel.
 
 ## Sources of truth
 - Product: `docs/PRD.md` (do not add major features that conflict with it).
@@ -26,3 +26,7 @@ Read PRD section → inspect only that Figma screen → plan (reuse/create/data/
 - `AGENTS.md` says read `node_modules/next/dist/docs/` before using Next APIs — this version differs from older training data.
 - **Cache Components is on**: `searchParams`/`cookies()`/`new Date()` must be inside `<Suspense>`; call `await connection()` before reading the current time in a server component; don't call `new Date()` (no args) in client components during render.
 - Home preview aid (mock only): `/home?state=empty|unassigned|no-inventory|no-meals`.
+
+## Status (mock vs real)
+- Real UI, **mock data / no backend**: Home, SSO (login is mock, any valid-looking input continues), household create/join (codes generated locally; any 6-char code joins a demo household), 6-step onboarding (state in memory only), receipt upload (file picked + previewed, extraction is DEMO data), inventory manual picker.
+- Not built: Set up activity, Set up inventory (main screens), Profile/Family, Grocery, Meal Plan, Library. Figma MCP hit its Starter-plan call limit before those frames could be viewed.
