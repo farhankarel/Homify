@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, Repeat, ListChecks } from "lucide-react";
 import { Avatar } from "@/components/shared/avatar";
@@ -23,7 +24,7 @@ export function TodayActivities({ initial, unassigned }: { initial: Activity[]; 
         <>
           {unassigned && (
             <p className="rounded-md bg-peach/50 px-3 py-2 text-xs font-semibold text-on-peach">
-              Aktivitas belum ditugaskan. <a href="/activity-plan" className="underline">Tugaskan sekarang</a>
+              Aktivitas belum ditugaskan. <Link href="/activity-plan" className="underline">Tugaskan sekarang</Link>
             </p>
           )}
           <ul className="flex flex-col gap-3">

@@ -43,3 +43,9 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - `/auth/callback` exchanges the email-confirmation code for a session. `src/proxy.ts`: signed-out → `/welcome`; signed-in skips `/welcome` and `/login`.
 - Migration `0003_onboarding_fields.sql`: household_size, child birth_date/gender/school fields.
 - Pending verification: end-to-end browser test with real users (needs test users in the live project).
+
+## Set up activity (done: code complete)
+- Migrations 0004 (template default schedule, `activity_inventory_items` + RLS) and 0005 (`activities.has_time`) applied. RLS for the link table verified with a rolled-back simulation (cross-household link blocked).
+- Screens: Figma `3:5973` (list), `3:3889`/`3:3973` (New/Edit), sheets `3:4444`, `3:4601`, `3:4735`.
+- Pasted links create a `contents` row (title = host) and set `related_content_id`; Library module itself is not built.
+- Pending: Home "Today" still mock; no occurrence generation yet.

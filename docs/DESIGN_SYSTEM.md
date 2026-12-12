@@ -492,3 +492,9 @@ Fixes:
 - **Onboarding step counter**: Figma labels are inconsistent ("Step 1 of 10", "2 of 9", "4 of 9", "5 of 9"; step 3 is not drawn). Implemented as a continuous "Step N of 6" (size, kids, areas, inventory, then Done); receipt/manual/review are sub-screens of step 4.
 - **Primary button on SSO/setup** is `#006B2C` (Figma `#29A35B`), same token as the rest of the app.
 - **Hero illustration / logo glyph**: welcome hero is a gradient placeholder; logo uses Lucide `House` in magenta (Figma uses a house-with-smile glyph).
+
+### Activity setup deviations
+- Template/activity names come from the PRD seed (English); Figma list copy (Indonesian) is kept only for chrome and frequency badges (Harian/Mingguan/Bulanan/N kali seminggu; added "Sekali" for one-time).
+- Schedule sheet arrows move one week (Figma arrows imply months); time uses hour/minute selects + AM/PM toggle.
+- Rows without a specific time hide the time (`has_time`); rows the user edits always get a time.
+- Assign opens a sheet (no Figma frame for it); delete asks for confirmation in a sheet.

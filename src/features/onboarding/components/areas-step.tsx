@@ -2,18 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Armchair, Baby, Bath, Bed, Car, Check, CookingPot, Plus, Shapes, UtensilsCrossed, WashingMachine, type LucideIcon } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { FlowTopBar } from "@/components/layout/flow-top-bar";
 import { Screen, ScreenFooter } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
+import { roomIcon } from "@/lib/room-icons";
 import { AREAS } from "../data";
 import { TOTAL_STEPS, useOnboarding } from "../context";
-
-const icons: Record<string, LucideIcon> = {
-  Bedroom: Bed, "Living Room": Armchair, Kitchen: CookingPot, Bathroom: Bath, "Kids Room": Baby, "Dining Room": UtensilsCrossed,
-  "Laundry Room": WashingMachine, "Storage Room": Archive, Garage: Car, Other: Shapes,
-};
 
 export function AreasStep() {
   const router = useRouter();
@@ -39,7 +35,7 @@ export function AreasStep() {
         <p className="mt-1 text-[13px] text-ink-2">Choose the spaces you&apos;d like Homify to help you organize.</p>
         <ul className="mt-4 grid grid-cols-2 gap-3">
           {[...AREAS, ...custom].map((a) => {
-            const Icon = icons[a] ?? Shapes; const on = areas.includes(a);
+            const Icon = roomIcon(a); const on = areas.includes(a);
             return (
               <li key={a}>
                 <button aria-pressed={on} onClick={() => toggle(a)} className={cn("flex h-[92px] w-full flex-col justify-between rounded-lg border-2 bg-card p-3 text-left shadow-card transition", on ? "border-brand" : "border-transparent")}>
