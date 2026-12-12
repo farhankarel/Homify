@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Tokens from docs/DESIGN_SYSTEM.md (Figma 2wF8Vy4frHoV19mCqpdf8d). Never hard-code hex in components. */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+
+  /* surfaces */
+  --color-canvas: #f4f6fa;
+  --color-canvas-alt: #f9f9ff;
+  --color-card: #ffffff;
+  --color-tint: #f0f3ff;
+  --color-sunken: #eaedf6;
+
+  /* text */
+  --color-ink: #111c2d;
+  --color-ink-2: #3e4a3d;
+  --color-ink-3: #6e7b6c;
+  --color-danger: #ba1a1a;
+
+  /* brand — primary = #006B2C (contrast-safe, pending approval; Figma also uses #29A35B) */
+  --color-brand: #006b2c;
+  --color-brand-accent: #00873a;
+  --color-on-accent: #f7fff2;
+
+  /* pastel families */
+  --color-mint: #7ffc97;
+  --color-on-mint: #005320;
+  --color-peach: #ffdbca;
+  --color-on-peach: #783200;
+  --color-peach-strong: #9d4300;
+  --color-teal: #89f5e7;
+  --color-on-teal: #005049;
+  --color-periwinkle: #e7eeff;
+  --color-lavender: #f3e8ff;
+  --color-on-lavender: #9333ea;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-progress-orange: #fe9b6c;
+  --color-outline: #bdcaba;
+
+  /* radius */
+  --radius-xs: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 32px;
+
+  /* elevation */
+  --shadow-xs: 0 1px 1px #0000000d;
+  --shadow-card: 0 2px 6px #0f172a0a;
+  --shadow-soft: 0 2px 12px #0f172a0a;
+  --shadow-float: 0 4px 6px #0f172a14;
+  --shadow-fab: 0 20px 25px -5px #0000001a, 0 8px 10px -6px #0000001a;
+  --shadow-nav: 0 -4px 16px #1e293b0d;
+}
+
+html {
+  background: var(--color-sunken);
+}
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

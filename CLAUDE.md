@@ -21,3 +21,8 @@ Family & home management web app (mobile-first, responsive). Stack: Next.js (App
 
 ## Workflow per module
 Read PRD section → inspect only that Figma screen → plan (reuse/create/data/states) → implement → verify (visual, responsive, loading/error/empty, tsc, lint) → report (done, files, mock vs real, issues, next).
+
+## Next.js 16 notes
+- `AGENTS.md` says read `node_modules/next/dist/docs/` before using Next APIs — this version differs from older training data.
+- **Cache Components is on**: `searchParams`/`cookies()`/`new Date()` must be inside `<Suspense>`; call `await connection()` before reading the current time in a server component; don't call `new Date()` (no args) in client components during render.
+- Home preview aid (mock only): `/home?state=empty|unassigned|no-inventory|no-meals`.

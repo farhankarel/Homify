@@ -478,3 +478,14 @@ Fixes:
 5. What are the pressed, disabled and loading states for buttons, chips and the checkbox? None are drawn.
 6. Is a dark mode planned?
 7. Which icon set should be standard?
+
+---
+
+## 14. Implementation notes & deviations (code vs Figma)
+- **Primary green** implemented as `#006B2C` (`bg-brand`) everywhere, incl. FAB and CTAs — Figma's `#29A35B` fails contrast. One-line change in `globals.css` if rejected.
+- **Nav**: 5 mobile tabs (Home, Activity, Inventory, Meals, Library) + Family via header avatar; desktop side-nav lists all 6. Inactive label `#6E7B6C` instead of `#A0A0A0` (contrast).
+- **Icons**: Lucide (PRD) mapped to nearest Figma glyph.
+- **Images**: meal/article photos are gradient placeholders (Figma assets not downloadable in the build sandbox).
+- **Desktop/tablet**: not in Figma; Home uses a 2-column grid at `lg` with persistent side-nav (inference, needs review).
+- Touch targets: checkbox has a 44px hit area via pseudo-element.
+- Tokens live in `src/app/globals.css` (`@theme`); Plus Jakarta Sans via `@fontsource-variable` (self-hosted, no Google Fonts request).
