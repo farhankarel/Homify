@@ -55,3 +55,8 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - Home server fetches the current Mon–Sun week; the client loads other days on demand. Completion uses `complete_occurrence` (RLS-safe; children/helpers only for tasks assigned to them).
 - Star label shown as "+N Stars" (PRD uses stars; Figma's XP chip kept visually).
 - Pending: Home meals/inventory/articles still mock; no UI to set the weekly goal or to reassign a single occurrence.
+
+## Set up inventory + Home fully real (done: code complete)
+- Migration 0007: `inventory_items.room_id` (+ rebuilt `inventory_status` view). Figma: `3:6343` list, `3:6624`/`3:4825` Add New Item.
+- Deviations: no settings gear / filter button (no function yet); Restock List filters low/out items until Grocery exists; edit/delete item added (tap name); duplicate = same name + location is blocked in the UI.
+- Home inventory/meals/articles now query `inventory_items`, `meals`, `contents`; mock data module removed. Grocery row removed from Home (no grocery data/prices exist).

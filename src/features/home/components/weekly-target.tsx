@@ -1,8 +1,8 @@
 import { Star } from "lucide-react";
 import { ProgressBar } from "@/components/shared/progress-bar";
-import type { HomeData } from "../types";
+import type { WeeklyTargetData } from "../types";
 
-export function WeeklyTarget({ target }: { target: HomeData["target"] }) {
+export function WeeklyTarget({ target }: { target: WeeklyTargetData }) {
   const doneLabel = target.total === 0 ? "-/- Done" : `${target.done}/${target.total} Done`;
   return (
     <section aria-label="Weekly target" className="rounded-lg bg-lavender p-4 shadow-soft">

@@ -1,11 +1,11 @@
-import { Archive, Package, ShoppingCart } from "lucide-react";
+import { Archive, Package } from "lucide-react";
 import { Badge } from "@/components/shared/badge";
 import { IconWell } from "@/components/shared/icon-well";
 import { Button } from "@/components/ui/button";
 import { EmptyCard } from "./empty-card";
-import type { HomeData } from "../types";
+import type { InventorySnapshot } from "../types";
 
-export function InventorySummary({ inventory, grocery }: { inventory: HomeData["inventory"]; grocery: HomeData["grocery"] }) {
+export function InventorySummary({ inventory }: { inventory: InventorySnapshot }) {
   return (
     <section className="flex flex-col gap-3">
       {inventory === null ? (
@@ -30,14 +30,6 @@ export function InventorySummary({ inventory, grocery }: { inventory: HomeData["
           <Button href="/inventory" variant="tonal" full>Lihat Inventaris</Button>
         </div>
       )}
-      <div className="flex items-center gap-3 rounded-lg bg-card p-4 shadow-xs">
-        <IconWell tone="mint" size={40}><ShoppingCart className="size-5" /></IconWell>
-        <div className="flex-1">
-          <p className="text-lg leading-6 font-semibold">{grocery.count} items on cart</p>
-          <p className="text-xs font-semibold text-brand">{grocery.total}</p>
-        </div>
-        <Button href="/inventory" size="md">Go Shopping</Button>
-      </div>
     </section>
   );
 }
