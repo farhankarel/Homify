@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ScreenFooter } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
 import { useOnboarding } from "../context";
 
 const LEN = 6;
@@ -14,6 +15,8 @@ export function JoinHouseholdForm() {
   const { update } = useOnboarding();
   const [chars, setChars] = useState<string[]>(Array(LEN).fill(""));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const complete = chars.every(Boolean);
 
   const clean = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -31,11 +34,18 @@ export function JoinHouseholdForm() {
     } else if (e.key === "ArrowLeft") refs.current[i - 1]?.focus();
     else if (e.key === "ArrowRight") refs.current[i + 1]?.focus();
   }
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!complete) return;
-    // MOCK: any 6-character code is accepted and joins the Figma sample household. Real validation = backend (Phase 7).
-    update({ household: { name: "Pratama Home", code: chars.join(""), mode: "joined" } });
+    if (!complete || busy) return;
+    setBusy(true); setError(null);
+    const supabase = createClient();
+    const { data: hid, error: rpcError } = await supabase.rpc("join_household", { code: chars.join("") });
+    if (rpcError || !hid) {
+      setError(rpcError?.message.includes("invalid invite code") ? "That code doesn't match any household. Check it and try again." : "Couldn't join the household. Please try again.");
+      setBusy(false); return;
+    }
+    const { data: hh } = await supabase.from("households").select("id, name, invite_code").eq("id", hid).single();
+    update({ household: { id: hid as string, name: hh?.name ?? "your household", code: hh?.invite_code ?? chars.join(""), mode: "joined" }, saved: true });
     router.push("/setup/joined");
   }
 
@@ -54,9 +64,10 @@ export function JoinHouseholdForm() {
           ))}
         </div>
         <p className="mt-3 text-center text-[11px] text-ink-3">Code is case-insensitive • Example: H7K9P2</p>
+        {error && <p role="alert" className="mt-3 text-center text-xs font-semibold text-danger">{error}</p>}
       </div>
       <ScreenFooter>
-        <Button type="submit" size="lg" full disabled={!complete}>Join Household</Button>
+        <Button type="submit" size="lg" full disabled={!complete || busy}>{busy ? "Joining…" : "Join Household"}</Button>
         <p className="text-xs text-ink-2">Don&apos;t have a code? <Link href="/setup/create" className="font-bold text-brand">Create a household</Link></p>
       </ScreenFooter>
     </form>

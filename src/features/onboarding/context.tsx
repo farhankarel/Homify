@@ -6,7 +6,8 @@ import { DEFAULT_AREAS } from "./data";
 export type Child = { id: string; name: string; dob: string; age: number | null; gender: string; school: string; schedule: string };
 export type ReceiptItem = { id: string; name: string; qty: string; price: string };
 export type SetupState = {
-  household: { name: string; code: string; mode: "created" | "joined" } | null;
+  household: { id: string; name: string; code: string; mode: "created" | "joined" } | null;
+  saved: boolean; // onboarding already written to the database
   size: number | null;
   kids: Child[];
   areas: string[];
@@ -14,7 +15,7 @@ export type SetupState = {
 };
 
 const initial: SetupState = {
-  household: null, size: 4, kids: [], areas: DEFAULT_AREAS,
+  household: null, saved: false, size: 4, kids: [], areas: DEFAULT_AREAS,
   inventory: { mode: "none", receipt: [], manual: [] },
 };
 
@@ -22,8 +23,7 @@ type Ctx = { state: SetupState; update: (patch: Partial<SetupState>) => void };
 const OnboardingCtx = createContext<Ctx | null>(null);
 
 /**
- * Client-side only (in-memory) — nothing is persisted or sent to a backend yet.
- * Supabase persistence arrives with auth (Phase 7).
+ * In-memory wizard state. It is written to Supabase when the user finishes (see done-step).
  */
 export function OnboardingProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SetupState>(initial);

@@ -8,22 +8,28 @@ import { ScreenFooter } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { NAME_SUGGESTIONS } from "../data";
+import { createClient } from "@/lib/supabase/client";
 import { useOnboarding } from "../context";
-
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const makeCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
 
 export function CreateHouseholdForm() {
   const router = useRouter();
   const { update } = useOnboarding();
   const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const valid = name.trim().length >= 2;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!valid) return;
-    // MOCK: the invite code is generated locally; real codes are issued by the backend (Phase 7).
-    update({ household: { name: name.trim(), code: makeCode(), mode: "created" } });
+    if (!valid || busy) return;
+    setBusy(true); setError(null);
+    const supabase = createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { router.replace("/login"); return; }
+    // The database issues the invite code and adds the creator as owner (trigger).
+    const { data, error } = await supabase.from("households").insert({ name: name.trim(), owner_id: auth.user.id }).select("id, name, invite_code").single();
+    if (error || !data) { setError("Couldn't create your household. Please try again."); setBusy(false); return; }
+    update({ household: { id: data.id, name: data.name, code: data.invite_code, mode: "created" }, saved: false });
     router.push("/setup/invite");
   }
 
@@ -43,7 +49,8 @@ export function CreateHouseholdForm() {
         <p className="flex items-start gap-2 text-xs text-ink-2"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />You&apos;ll get an invite code to share with your family after this step.</p>
       </div>
       <ScreenFooter>
-        <Button type="submit" size="lg" full disabled={!valid}>Create Household</Button>
+        {error && <p role="alert" className="text-xs font-semibold text-danger">{error}</p>}
+        <Button type="submit" size="lg" full disabled={!valid || busy}>{busy ? "Creating…" : "Create Household"}</Button>
         <p className="text-xs text-ink-2">Already have a code? <Link href="/setup/join" className="font-bold text-brand">Join a household</Link></p>
       </ScreenFooter>
     </form>

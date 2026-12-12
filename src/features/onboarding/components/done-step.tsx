@@ -1,18 +1,48 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Home, Refrigerator, UsersRound } from "lucide-react";
 import { FlowTopBar } from "@/components/layout/flow-top-bar";
 import { Screen, ScreenFooter } from "@/components/layout/screen";
 import { Badge } from "@/components/shared/badge";
 import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
 import { useOnboarding } from "../context";
 
 export function DoneStep() {
-  const { state } = useOnboarding();
+  const router = useRouter();
+  const { state, update } = useOnboarding();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /** Writes the wizard answers to Supabase (once): household size, rooms, children, manually picked inventory. */
+  async function finish() {
+    const hh = state.household;
+    if (!hh) { router.replace("/setup"); return; }
+    if (state.saved) { router.push("/home"); return; }
+    setBusy(true); setError(null);
+    const supabase = createClient();
+    try {
+      const run = async (p: PromiseLike<{ error: { message: string } | null }>) => { const { error } = await p; if (error) throw new Error(error.message); };
+      await run(supabase.from("households").update({ household_size: state.size }).eq("id", hh.id));
+      if (state.areas.length) await run(supabase.from("rooms").insert(state.areas.map((name) => ({ household_id: hh.id, name, category: name }))));
+      if (state.kids.length) await run(supabase.from("household_members").insert(state.kids.map((k) => ({
+        household_id: hh.id, display_name: k.name.trim(), relationship: "Child", role: "child" as const,
+        birth_date: k.dob || null, gender: k.gender || null, school_status: k.school || null, school_notes: k.schedule || null,
+      }))));
+      if (state.inventory.mode === "manual" && state.inventory.manual.length) await run(supabase.from("inventory_items").insert(state.inventory.manual.map((name) => ({ household_id: hh.id, name, quantity: 1 }))));
+      update({ saved: true });
+      router.push("/home");
+    } catch {
+      setError("Couldn't save your setup. Please try again.");
+      setBusy(false);
+    }
+  }
   const kids = state.kids.length;
   const members = `${state.size ?? 1} ${state.size === 1 ? "member" : "members"}`;
   const inv = state.inventory;
-  const invText = inv.mode === "receipt" ? `${inv.receipt.length} items from receipt` : inv.mode === "manual" ? `${inv.manual.length} items added` : "Add items later";
+  const invText = inv.mode === "manual" ? `${inv.manual.length} items added` : inv.mode === "receipt" ? "Receipt scanning coming soon" : "Add items later";
   return (
     <Screen>
       <FlowTopBar done />
@@ -32,7 +62,8 @@ export function DoneStep() {
       </main>
       <ScreenFooter>
         <p className="text-xs text-ink-2">Less chaos, more harmony at home.</p>
-        <Button href="/home" size="lg" full>Go to My Homify <ArrowRight className="size-5" aria-hidden /></Button>
+        {error && <p role="alert" className="text-xs font-semibold text-danger">{error}</p>}
+        <Button size="lg" full disabled={busy} onClick={finish}>{busy ? "Saving…" : <>Go to My Homify <ArrowRight className="size-5" aria-hidden /></>}</Button>
       </ScreenFooter>
     </Screen>
   );

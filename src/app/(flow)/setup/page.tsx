@@ -3,6 +3,7 @@ import { ChevronRight, Link2, Plus } from "lucide-react";
 import { Screen, ScreenFooter } from "@/components/layout/screen";
 import { FlowTopBar } from "@/components/layout/flow-top-bar";
 import { LogoPill } from "@/components/shared/logo-pill";
+import { LogoutLink } from "@/features/auth/components/logout-link";
 import { IconWell } from "@/components/shared/icon-well";
 
 const options = [
@@ -30,7 +31,7 @@ export default function SetupChoicePage() {
           </li>
         ))}
       </ul>
-      <ScreenFooter><Link href="/login" className="text-[13px] font-semibold underline">Log out</Link></ScreenFooter>
+      <ScreenFooter><LogoutLink /></ScreenFooter>
     </Screen>
   );
 }

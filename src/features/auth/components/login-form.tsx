@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { createClient } from "@/lib/supabase/client";
 
 const Google = () => (
   <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
@@ -21,46 +21,94 @@ const Apple = () => (
   </svg>
 );
 
-/** MOCK auth: validates the fields and continues. Real Supabase Auth (email/Google/Apple) is Phase 7. */
-export function LoginForm() {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function friendly(message: string) {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login")) return "Incorrect email or password";
+  if (m.includes("not confirmed")) return "Please confirm your email first — check your inbox";
+  if (m.includes("rate limit")) return "Too many attempts. Please wait a moment and try again";
+  return message;
+}
+
+/** Supabase Auth (email + password). Google/Apple/guest are shown per Figma but not enabled on the project yet. */
+export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" | "signup" }) {
   const router = useRouter();
+  const [mode, setMode] = useState(initialMode);
   const [id, setId] = useState("");
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const [err, setErr] = useState<{ id?: string; pw?: string }>({});
+  const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const go = () => router.push("/setup");
-  function submit(e: React.FormEvent) {
+  async function enter() {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getUser();
+    const { count } = await supabase.from("household_members").select("id", { count: "exact", head: true }).eq("user_id", data.user?.id ?? "");
+    router.replace(count ? "/home" : "/setup");
+    router.refresh();
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const next: typeof err = {};
-    if (!id.trim()) next.id = "Enter your email or phone number";
+    if (!id.trim()) next.id = "Enter your email address";
+    else if (!EMAIL.test(id.trim())) next.id = "Enter a valid email address (phone sign-in isn't available yet)";
     if (pw.length < 6) next.pw = "Password must be at least 6 characters";
-    setErr(next);
-    if (!next.id && !next.pw) go();
+    setErr(next); setMsg(null);
+    if (next.id || next.pw) return;
+
+    setBusy(true);
+    const supabase = createClient();
+    if (mode === "signin") {
+      const { error } = await supabase.auth.signInWithPassword({ email: id.trim(), password: pw });
+      if (error) { setMsg({ kind: "error", text: friendly(error.message) }); setBusy(false); return; }
+      await enter();
+    } else {
+      const { data, error } = await supabase.auth.signUp({ email: id.trim(), password: pw, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+      if (error) setMsg({ kind: "error", text: friendly(error.message) });
+      else if (data.user && data.user.identities?.length === 0) setMsg({ kind: "error", text: "An account with this email already exists. Try signing in." });
+      else if (data.session) await enter();
+      else setMsg({ kind: "info", text: "Account created. Check your email to confirm it, then sign in." });
+    }
+    setBusy(false);
   }
+
+  const unavailable = (what: string) => setMsg({ kind: "error", text: `${what} isn't available yet. Please use email and password.` });
+  const signup = mode === "signup";
 
   return (
     <>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg bg-card p-5 shadow-soft">
-        <TextField label="Email or Phone Number" icon={<Mail className="size-5" />} placeholder="name@example.com or (555) 012-3456" autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} error={err.id} />
+        <TextField label="Email or Phone Number" type="email" inputMode="email" icon={<Mail className="size-5" />} placeholder="name@example.com or (555) 012-3456" autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} error={err.id} />
         <div className="flex flex-col gap-2">
-          <TextField label="Password" type={show ? "text" : "password"} icon={<Lock className="size-5" />} placeholder="Enter your password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw}
+          <TextField label="Password" type={show ? "text" : "password"} icon={<Lock className="size-5" />} placeholder="Enter your password" autoComplete={signup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw}
             trailing={<button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="inline-flex size-8 items-center justify-center rounded-full text-ink-2">{show ? <Eye className="size-5" /> : <EyeOff className="size-5" />}</button>} />
-          <Link href="/login" className="self-end text-xs font-semibold text-brand">Forgot Password?</Link>
+          {!signup && <button type="button" onClick={async () => {
+            if (!EMAIL.test(id.trim())) { setErr({ id: "Enter your email above first" }); return; }
+            const { error } = await createClient().auth.resetPasswordForEmail(id.trim(), { redirectTo: `${window.location.origin}/auth/callback` });
+            setMsg(error ? { kind: "error", text: friendly(error.message) } : { kind: "info", text: "If that email has an account, a reset link is on its way." });
+          }} className="self-end text-xs font-semibold text-brand">Forgot Password?</button>}
         </div>
-        <Button type="submit" size="lg" full>Sign In</Button>
+        <Button type="submit" size="lg" full disabled={busy}>{busy ? "Please wait…" : signup ? "Sign Up" : "Sign In"}</Button>
+        {msg && <p role={msg.kind === "error" ? "alert" : "status"} className={`text-center text-xs font-semibold ${msg.kind === "error" ? "text-danger" : "text-brand"}`}>{msg.text}</p>}
       </form>
 
       <div className="my-6 flex items-center gap-3 text-xs text-ink-3"><span className="h-px flex-1 bg-outline/50" />or continue with<span className="h-px flex-1 bg-outline/50" /></div>
       <div className="grid grid-cols-2 gap-3">
         {[["Google", <Google key="g" />], ["Apple", <Apple key="a" />]].map(([n, i]) => (
-          <button key={n as string} onClick={go} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-outline/60 bg-card text-[13px] font-bold">{i}{n}</button>
+          <button key={n as string} onClick={() => unavailable(`${n} sign-in`)} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-outline/60 bg-card text-[13px] font-bold">{i}{n}</button>
         ))}
       </div>
       <div className="mt-5 flex flex-col items-center gap-3">
-        <Button variant="elevated" size="lg" full onClick={go}>Continue as Guest</Button>
+        <Button variant="elevated" size="lg" full onClick={() => unavailable("Guest mode")}>Continue as Guest</Button>
         <p className="text-[11px] font-semibold">Try Homify without an account</p>
       </div>
+      <p className="mt-8 text-center text-[13px]">
+        {signup ? "Already have an account? " : "Don't have an account? "}
+        <button type="button" onClick={() => { setMode(signup ? "signin" : "signup"); setMsg(null); setErr({}); }} className="font-bold text-brand">{signup ? "Sign In" : "Sign Up"}</button>
+      </p>
     </>
   );
 }

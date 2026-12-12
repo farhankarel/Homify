@@ -28,6 +28,7 @@ Read PRD section → inspect only that Figma screen → plan (reuse/create/data/
 - Home preview aid (mock only): `/home?state=empty|unassigned|no-inventory|no-meals`.
 
 ## Status (mock vs real)
-- Real UI, **mock data / no backend**: Home, SSO (login is mock, any valid-looking input continues), household create/join (codes generated locally; any 6-char code joins a demo household), 6-step onboarding (state in memory only), receipt upload (file picked + previewed, extraction is DEMO data), inventory manual picker.
+- **Wired to Supabase (code complete, not yet verified end-to-end against the live project):** email sign-in/sign-up/reset (`src/lib/supabase`, `src/proxy.ts` gates routes), create household (DB issues invite code, trigger adds owner), join by code (`join_household` RPC), onboarding persistence on "Go to My Homify" (household size, rooms, child members, manually picked inventory), Home greeting/household name.
+- **Still mock:** all other Home sections, receipt extraction (DEMO items, not persisted), Google/Apple/Guest (not enabled in Supabase Auth; UI says so).
 - Not built: Set up activity, Set up inventory (main screens), Profile/Family, Grocery, Meal Plan, Library. Figma MCP hit its Starter-plan call limit before those frames could be viewed.
-- **Database is live** (Supabase, migrations in `supabase/migrations/`) with RLS verified, but **no UI is connected to it yet**. New tables need explicit `grant`s (default privileges revoked).
+- **Database is live** (Supabase, migrations 0001–0003 in `supabase/migrations/`) with RLS verified via simulated users. New tables need explicit `grant`s (default privileges revoked).

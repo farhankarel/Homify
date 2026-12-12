@@ -37,3 +37,9 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - Verified with simulated users (rolled back): household isolation, outsider blocked, owner auto-member, join by code (case-insensitive), stars awarded once (2nd completion = 0), direct star insert blocked, grocery duplicate blocked, non-owner cannot rename household.
 - Not yet wired: the app UI still uses mock data/mock login. Next: Supabase Auth in the login form, create/join household via DB, onboarding persistence.
 - Migrations are applied manually via the Supabase Management API (no Supabase CLI link yet).
+
+## Auth & household wiring (update)
+- Supabase Auth config: email confirmation REQUIRED, Site URL is `http://localhost:3000` (must be changed to the deployed URL + added to Redirect URLs), Google/Apple/anonymous/phone disabled.
+- `/auth/callback` exchanges the email-confirmation code for a session. `src/proxy.ts`: signed-out → `/welcome`; signed-in skips `/welcome` and `/login`.
+- Migration `0003_onboarding_fields.sql`: household_size, child birth_date/gender/school fields.
+- Pending verification: end-to-end browser test with real users (needs test users in the live project).

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { BrandHeader } from "@/components/layout/top-bar";
 import { Fab } from "@/components/layout/fab";
 import { getHomeData } from "@/features/home/mock";
@@ -40,6 +42,18 @@ async function HomeContent({ searchParams }: { searchParams: Promise<{ state?: s
   await connection(); // time-dependent greeting/date must be computed per request
   const scenario = SCENARIOS.includes(state as HomeScenario) ? (state as HomeScenario) : "default";
   const data = getHomeData(scenario);
+
+  // Real: signed-in user, their household and profile name. Everything else below is still mock data.
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/welcome");
+  const [{ data: membership }, { data: profile }] = await Promise.all([
+    supabase.from("household_members").select("household_id, households(name)").eq("user_id", auth.user.id).limit(1).maybeSingle(),
+    supabase.from("profiles").select("name").eq("id", auth.user.id).maybeSingle(),
+  ]);
+  if (!membership) redirect("/setup");
+  const household = membership.households as unknown as { name: string } | null;
+  data.household = { greetingName: profile?.name || "there", location: household?.name ?? data.household.location };
   const now = new Date();
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(now));
 
