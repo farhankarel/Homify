@@ -49,3 +49,9 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - Screens: Figma `3:5973` (list), `3:3889`/`3:3973` (New/Edit), sheets `3:4444`, `3:4601`, `3:4735`.
 - Pasted links create a `contents` row (title = host) and set `related_content_id`; Library module itself is not built.
 - Pending: Home "Today" still mock; no occurrence generation yet.
+
+## Home ↔ routines (done: code complete)
+- Migration 0006 `ensure_occurrences(from,to,tz)`: idempotent, DAILY/WEEKLY(BYDAY)/MONTHLY/one-time, member-only, range ≤ 41 days. Occurrence assignee inherits the activity's.
+- Home server fetches the current Mon–Sun week; the client loads other days on demand. Completion uses `complete_occurrence` (RLS-safe; children/helpers only for tasks assigned to them).
+- Star label shown as "+N Stars" (PRD uses stars; Figma's XP chip kept visually).
+- Pending: Home meals/inventory/articles still mock; no UI to set the weekly goal or to reassign a single occurrence.

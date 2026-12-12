@@ -66,6 +66,10 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
       if (id) {
         const { error } = await supabase.from("activities").update(row).eq("id", id);
         if (error) throw new Error(error.message);
+        // Schedule may have changed: drop today's and future pending occurrences so they regenerate from the new rule.
+        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+        const cleared = await supabase.from("activity_occurrences").delete().eq("activity_id", id).eq("status", "pending").gte("due_at", todayStart.toISOString());
+        if (cleared.error) throw new Error(cleared.error.message);
       } else {
         const { data, error } = await supabase.from("activities").insert({ ...row, reward_stars: initial.reward }).select("id").single();
         if (error) throw new Error(error.message);

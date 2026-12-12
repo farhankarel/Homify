@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Check, Repeat, ListChecks } from "lucide-react";
 import { Avatar } from "@/components/shared/avatar";
 import { XpChip } from "@/components/shared/badge";
@@ -10,15 +9,14 @@ import { cn } from "@/lib/utils/cn";
 import { EmptyCard } from "./empty-card";
 import type { Activity } from "../types";
 
-/** Checkbox state is local-only (mock). Real completion + star award arrives in Phase 3. */
-export function TodayActivities({ initial, unassigned }: { initial: Activity[]; unassigned: boolean }) {
-  const [items, setItems] = useState(initial);
-  const toggle = (id: string) => setItems((p) => p.map((a) => (a.id === id ? { ...a, done: !a.done } : a)));
+/** Real data: checking a task calls complete_occurrence (one star award per occurrence; can't be undone). */
+export function TodayActivities({ items, unassigned, onComplete, busyId, error, loading }: { items: Activity[]; unassigned: boolean; onComplete: (id: string) => void; busyId: string | null; error: string | null; loading: boolean }) {
 
   return (
     <section aria-labelledby="today-h" className="flex flex-col gap-3">
       <div id="today-h"><SectionHeader title="Aktivitas Hari Ini" aside="View all task" href="/activity-plan" /></div>
-      {items.length === 0 ? (
+      {error && <p role="alert" className="rounded-md bg-error-container px-3 py-2 text-xs font-semibold text-on-error-container">{error}</p>}
+      {loading ? <div aria-busy className="h-24 animate-pulse rounded-lg bg-sunken" /> : items.length === 0 ? (
         <EmptyCard icon={<ListChecks className="size-8" />} title="Belum ada aktivitas" body="Aktifkan rencana aktivitas per ruangan agar tugas hari ini muncul di sini." cta="Atur Aktivitas" href="/activity-plan" />
       ) : (
         <>
@@ -37,13 +35,13 @@ export function TodayActivities({ initial, unassigned }: { initial: Activity[]; 
                 <div className="flex min-w-0 flex-1 flex-col gap-2 pl-2">
                   <div className="flex items-start justify-between gap-3">
                     <p className={cn("text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</p>
-                    <button role="checkbox" aria-checked={a.done} aria-label={`${a.title} — ${a.done ? "completed" : "not completed"}`} onClick={() => toggle(a.id)}
-                      className={cn("relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-white before:absolute before:-inset-2.5 before:content-['']", a.done ? "bg-brand" : "bg-tint")}>
+                    <button role="checkbox" aria-checked={a.done} aria-label={`${a.title} — ${a.done ? "completed" : "not completed"}`} disabled={a.done || busyId === a.id} onClick={() => onComplete(a.id)}
+                      className={cn("relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-white before:absolute before:-inset-2.5 before:content-['']", a.done ? "bg-brand" : "bg-tint", busyId === a.id && "opacity-50")}>
                       {a.done && <Check className="size-4" strokeWidth={3} aria-hidden />}
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
-                    <XpChip>+{a.xp} XP</XpChip>
+                    <XpChip>+{a.xp} Stars</XpChip>
                     {a.repeat && <span className="flex items-center gap-1 text-xs text-ink-3"><Repeat className="size-3.5" aria-hidden />{a.repeat}</span>}
                   </div>
                 </div>

@@ -45,7 +45,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
   }
   async function remove(a: ActivityRow) {
     setBusy(true); setError(null);
-    const { error } = await createClient().from("activities").delete().eq("id", a.id);
+    const { error } = await createClient().from("activities").update({ is_active: false }).eq("id", a.id); // soft delete keeps completion/star history
     setBusy(false);
     if (error) { setError("Couldn't delete. Please try again."); return; }
     setItems((p) => p.filter((x) => x.id !== a.id));
@@ -146,7 +146,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
       )}
       {deleting && (
         <BottomSheet title="Delete activity?" onClose={() => setDeleting(null)}>
-          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” will be removed from your routine. This can’t be undone.</p></SheetBody>
+          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” will be removed from your routine. Past completions and stars are kept.</p></SheetBody>
           <SheetFooter>
             <div className="flex gap-3">
               <Button variant="tonal" size="lg" full onClick={() => setDeleting(null)}>Cancel</Button>

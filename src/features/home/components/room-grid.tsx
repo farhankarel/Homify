@@ -1,10 +1,8 @@
-import { Armchair, Bath, BedDouble, CookingPot, Shirt, Trees, type LucideIcon } from "lucide-react";
+import { roomIcon } from "@/lib/room-icons";
 import { IconWell } from "@/components/shared/icon-well";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { SectionHeader } from "@/components/shared/section-header";
 import type { Room } from "../types";
-
-const icons: Record<string, LucideIcon> = { Dapur: CookingPot, "Ruang Tamu": Armchair, "Kamar Tidur": BedDouble, "Kamar Mandi": Bath, Laundry: Shirt, Taman: Trees };
 
 export function RoomGrid({ rooms }: { rooms: Room[] }) {
   return (
@@ -12,7 +10,7 @@ export function RoomGrid({ rooms }: { rooms: Room[] }) {
       <SectionHeader title="Rumah Anda" aside={`${rooms.length} Ruangan`} />
       <ul className="grid grid-cols-2 gap-3">
         {rooms.map((r) => {
-          const Icon = icons[r.name] ?? CookingPot;
+          const Icon = roomIcon(r.category ?? r.name);
           return (
             <li key={r.id} className="flex flex-col gap-2 rounded-lg bg-card p-3.5 shadow-card">
               <div className="flex items-center gap-2">
