@@ -30,3 +30,4 @@ Read PRD section → inspect only that Figma screen → plan (reuse/create/data/
 ## Status (mock vs real)
 - Real UI, **mock data / no backend**: Home, SSO (login is mock, any valid-looking input continues), household create/join (codes generated locally; any 6-char code joins a demo household), 6-step onboarding (state in memory only), receipt upload (file picked + previewed, extraction is DEMO data), inventory manual picker.
 - Not built: Set up activity, Set up inventory (main screens), Profile/Family, Grocery, Meal Plan, Library. Figma MCP hit its Starter-plan call limit before those frames could be viewed.
+- **Database is live** (Supabase, migrations in `supabase/migrations/`) with RLS verified, but **no UI is connected to it yet**. New tables need explicit `grant`s (default privileges revoked).

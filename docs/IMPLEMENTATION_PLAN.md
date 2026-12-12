@@ -31,3 +31,9 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - Done (UI, mock): Phase 0–1 foundation, Home, SSO (3:3460, 3:5006), Group Family Setup (3:5356, 3:5306, 3:5264, 3:5459, 3:5406), onboarding 3:3507, 3:3585, 3:3687, 3:5540, 3:5604, 3:5080, 3:5686, 3:3815.
 - Next (blocked on Figma MCP quota): Set up activity (3:5973, 3:3889, 3:3973, 3:4318 + sheets 3:4444/3:4601/3:4735/3:4825), Set up inventory (3:6343, 3:6624), Profile (3:7234, 3:7552, 3:7783).
 - Desktop layout dropped from scope (430px only).
+
+## Backend status (Supabase)
+- Project `ingemocshpztciqqfvgz`: migrations `0001_init.sql` (18 tables, 56 RLS policies, RPCs `join_household` / `complete_occurrence`, 19 seeded activity templates) and `0002_grants.sql` applied.
+- Verified with simulated users (rolled back): household isolation, outsider blocked, owner auto-member, join by code (case-insensitive), stars awarded once (2nd completion = 0), direct star insert blocked, grocery duplicate blocked, non-owner cannot rename household.
+- Not yet wired: the app UI still uses mock data/mock login. Next: Supabase Auth in the login form, create/join household via DB, onboarding persistence.
+- Migrations are applied manually via the Supabase Management API (no Supabase CLI link yet).
