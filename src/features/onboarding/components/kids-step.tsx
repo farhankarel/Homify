@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, ChevronDown, Pencil, Plus, Smile, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Plus, Smile, Trash2 } from "lucide-react";
 import { FlowTopBar } from "@/components/layout/flow-top-bar";
 import { Screen, ScreenFooter } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-picker";
 import { cn } from "@/lib/utils/cn";
 import { TOTAL_STEPS, useOnboarding, type Child } from "../context";
 
@@ -62,9 +63,8 @@ export function KidsStep() {
                 <input ref={(el) => { nameRefs.current[c.id] = el; }} className={cn(field, "mt-1")} value={c.name} placeholder="Child's name" onChange={(e) => patch(c.id, { name: e.target.value })} />
               </label>
               <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-ink-2"><span>Date of Birth</span>{c.age !== null && <span className="rounded-full bg-lavender px-2 py-0.5 text-[10px] font-bold text-on-lavender">{c.age} years old</span>}</div>
-              <div className="relative mt-1">
-                <input type="date" aria-label={`Child ${i + 1} date of birth`} className={field} value={c.dob} onChange={(e) => patch(c.id, { dob: e.target.value, age: ageFrom(e.target.value) })} />
-                <Calendar className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 bg-canvas" aria-hidden />
+              <div className="mt-1">
+                <DateField label={`Tanggal lahir anak ${i + 1}`} placeholder="Pilih tanggal lahir" fallbackView="2018-06-01" className={field} value={c.dob} onChange={(d) => patch(c.id, { dob: d, age: ageFrom(d) })} />
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <label className="text-[11px] font-semibold text-ink-2">Gender (Optional)

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-picker";
 import { Stepper } from "@/components/ui/stepper";
 import { parseIngredient, splitLines } from "@/features/library/parse";
 import { createClient } from "@/lib/supabase/client";
@@ -84,8 +85,8 @@ export function AddMealSheet({ householdId, day, mode, recipes, recipe: preset, 
           </>
         )}
 
-        <label htmlFor="meal-date" className="mt-4 block text-[13px] font-bold">Date</label>
-        <input id="meal-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${field} mt-2`} />
+        <p className="mt-4 text-[13px] font-bold">Tanggal</p>
+        <DateField label="Tanggal" value={date} onChange={setDate} className={`${field} mt-2`} />
 
         <p className="mt-4 text-[13px] font-bold">Meal type</p>
         <div role="radiogroup" aria-label="Meal type" className="mt-2 flex flex-wrap gap-2">

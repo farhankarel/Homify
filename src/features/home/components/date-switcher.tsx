@@ -1,16 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { DatePickerSheet } from "@/components/ui/date-picker";
 import { addDays, dayLabel } from "../day";
 
-/** Controlled day picker (Jakarta calendar days). */
-export function DateSwitcher({ day, onChange }: { day: string; onChange: (day: string) => void }) {
+/** Controlled day picker (Jakarta calendar days). Tap the date to open the month calendar. */
+export function DateSwitcher({ day, onChange, today }: { day: string; onChange: (day: string) => void; today?: string }) {
+  const [open, setOpen] = useState(false);
   const btn = "inline-flex size-9 items-center justify-center rounded-full bg-canvas hover:bg-sunken";
   return (
     <div className="flex items-center justify-between rounded-lg bg-card p-2 shadow-card">
       <button className={btn} onClick={() => onChange(addDays(day, -1))} aria-label="Previous day"><ChevronLeft className="size-[18px]" aria-hidden /></button>
-      <p className="flex items-center gap-1 text-sm font-medium" aria-live="polite">{dayLabel(day)}<ChevronDown className="size-[18px]" aria-hidden /></p>
+      <button onClick={() => setOpen(true)} aria-label={`${dayLabel(day)}. Pilih tanggal`} className="flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium" aria-live="polite">{dayLabel(day)}<ChevronDown className="size-[18px]" aria-hidden /></button>
       <button className={btn} onClick={() => onChange(addDays(day, 1))} aria-label="Next day"><ChevronRight className="size-[18px]" aria-hidden /></button>
+      {open && <DatePickerSheet value={day} today={today} onClose={() => setOpen(false)} onPick={(d) => { setOpen(false); onChange(d); }} />}
     </div>
   );
 }

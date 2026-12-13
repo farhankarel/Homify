@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { MONTHS_ID, MonthGrid, toYMD } from "@/components/ui/month-grid";
 import { cn } from "@/lib/utils/cn";
 import { REPEAT_OPTIONS, keyFromRule, repeatLabel, ruleFor, type RepeatKey } from "../recurrence";
 
-const DAYS = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
-const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const MONTHS = MONTHS_ID;
+const ymd = (d: Date) => toYMD(d.getFullYear(), d.getMonth() + 1, d.getDate());
 
 export function formatWhen(d: Date) {
   const h = d.getHours() % 12 || 12;
@@ -18,7 +19,7 @@ export { repeatLabel };
 
 const sel = "appearance-none bg-transparent text-xl font-bold tabular-nums outline-none focus-visible:underline";
 
-/** Figma "Schedule & Repeat" sheet: week strip, time with AM/PM, repeat chips. */
+/** Figma "Schedule & Repeat" sheet: month calendar, time with AM/PM, repeat chips. */
 export function ScheduleSheet({ start, rule, onApply, onClose }: { start: Date; rule: string | null; onApply: (start: Date, rule: string | null) => void; onClose: () => void }) {
   const [date, setDate] = useState(() => new Date(start.getFullYear(), start.getMonth(), start.getDate()));
   const [hour12, setHour12] = useState(start.getHours() % 12 || 12);
@@ -26,10 +27,6 @@ export function ScheduleSheet({ start, rule, onApply, onClose }: { start: Date; 
   const [pm, setPm] = useState(start.getHours() >= 12);
   const initialKey = keyFromRule(rule);
   const [repeat, setRepeat] = useState<RepeatKey | "keep">(initialKey ?? "keep"); // "keep" = a custom rule (e.g. 3x a week) left untouched
-
-  const sunday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
-  const week = Array.from({ length: 7 }, (_, i) => new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i));
-  const shift = (days: number) => setDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
 
   function apply() {
     const h24 = (hour12 % 12) + (pm ? 12 : 0);
@@ -40,23 +37,7 @@ export function ScheduleSheet({ start, rule, onApply, onClose }: { start: Date; 
   return (
     <BottomSheet title="Jadwal & Pengulangan" onClose={onClose}>
       <SheetBody>
-        <div className="mt-1 flex items-center justify-between">
-          <p className="text-[15px] font-bold" aria-live="polite">{MONTHS[date.getMonth()]} {date.getFullYear()}</p>
-          <div className="flex gap-2">
-            <button aria-label="Minggu sebelumnya" onClick={() => shift(-7)} className="inline-flex size-8 items-center justify-center rounded-full bg-sunken"><ChevronLeft className="size-4" aria-hidden /></button>
-            <button aria-label="Minggu berikutnya" onClick={() => shift(7)} className="inline-flex size-8 items-center justify-center rounded-full bg-sunken"><ChevronRight className="size-4" aria-hidden /></button>
-          </div>
-        </div>
-        <div className="mt-3 grid grid-cols-7 gap-1.5">
-          {week.map((d) => {
-            const on = d.getTime() === date.getTime();
-            return (
-              <button key={d.getTime()} aria-pressed={on} onClick={() => setDate(d)} className={cn("flex h-14 flex-col items-center justify-center rounded-md text-[10px] font-semibold", on ? "bg-brand text-white shadow-float" : "bg-sunken text-ink-2")}>
-                <span className="tracking-wide">{DAYS[d.getDay()]}</span><span className="text-[15px] font-bold">{d.getDate()}</span>
-              </button>
-            );
-          })}
-        </div>
+        <MonthGrid value={ymd(date)} onChange={(v) => { const [y, m, d] = v.split("-").map(Number); setDate(new Date(y, m - 1, d)); }} />
 
         <h3 className="mt-5 text-[15px] font-bold">Waktu</h3>
         <div className="mt-2 flex items-center gap-3 rounded-lg bg-sunken p-3">

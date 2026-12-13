@@ -509,3 +509,6 @@ Fixes:
 - Kept the 5-tab nav; placeholder tiles replace meal photos; "Saran Pintar" / Smart Match banner and settings gear omitted (no suggestion engine).
 - Added (not in Figma): "+ From Library / + Manual" row, "Mark as Cooked" + confirm sheet, "Remove", expandable ingredient list with match states, and the Add Meal sheet (date, meal type, servings).
 - Selected day pill and sync button use `brand` (no darker green token).
+
+## Date picker (not in Figma)
+- All dates use `src/components/ui/month-grid.tsx` + `date-picker.tsx` (Traveloka/tiket.com style): a one-month grid (Monday first), tap the title to jump month/year, footer "Pilih Tanggal". Used by Home date switcher, Meal Plan (week header and Add Meal), Schedule & Repeat sheet (replaces the week strip) and child date of birth. Native `<input type=date>` is no longer used.

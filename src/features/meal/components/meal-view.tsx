@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, PenLine, ShoppingCart, UtensilsCrossed } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
+import { DatePickerSheet } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { addDays } from "@/features/home/day";
 import { createClient } from "@/lib/supabase/client";
@@ -34,6 +35,7 @@ export function MealView({ householdId, week, selected, today, meals, recipes, h
   const [cooking, setCooking] = useState<Meal | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const end = days[6];
@@ -66,7 +68,7 @@ export function MealView({ householdId, week, selected, today, meals, recipes, h
 
       <div className="mt-4 flex items-center justify-between rounded-lg bg-card px-3 py-3 shadow-card">
         <button aria-label="Previous week" onClick={() => go(addDays(selected, -7))} className="inline-flex size-8 items-center justify-center rounded-full"><ChevronLeft className="size-5" aria-hidden /></button>
-        <p className="flex items-center gap-1 text-[15px] font-bold">{range}<ChevronDown className="size-4 text-ink-2" aria-hidden /></p>
+        <button aria-label={`${range}. Pilih tanggal`} onClick={() => setPicking(true)} className="flex items-center gap-1 rounded-full px-2 py-1 text-[15px] font-bold">{range}<ChevronDown className="size-4 text-ink-2" aria-hidden /></button>
         <button aria-label="Next week" onClick={() => go(addDays(selected, 7))} className="inline-flex size-8 items-center justify-center rounded-full"><ChevronRight className="size-5" aria-hidden /></button>
       </div>
 
@@ -120,6 +122,7 @@ export function MealView({ householdId, week, selected, today, meals, recipes, h
       {note && <p role="status" className="mt-3 rounded-md bg-mint/30 px-4 py-3 text-xs font-semibold text-on-mint">{note} <span className="font-medium text-ink-2">(The Grocery screen isn&apos;t built yet.)</span></p>}
 
       {(add || replacing) && <AddMealSheet householdId={householdId} day={replacing?.date ?? selected} mode={add ?? (replacing?.contentId ? "library" : "manual")} recipes={recipes} replacing={replacing ? { id: replacing.id, type: replacing.type } : null} onClose={() => { setAdd(null); setReplacing(null); }} onSaved={saved} />}
+      {picking && <DatePickerSheet value={selected} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}
       {cooking && <CookSheet meal={cooking} onClose={() => setCooking(null)} onDone={() => { setCooking(null); router.refresh(); }} />}
     </main>
   );
