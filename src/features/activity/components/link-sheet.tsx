@@ -23,19 +23,19 @@ export function LinkSheet({ library, value, onApply, onClose }: { library: Libra
   const canApply = (urlOk && !pick) || !!pick;
 
   return (
-    <BottomSheet title="Attach Inspiration or Link" onClose={onClose}>
+    <BottomSheet title="Lampirkan Inspirasi atau Tautan" onClose={onClose}>
       <SheetBody>
         <div className="flex items-center gap-2 rounded-lg bg-canvas-alt p-2 pl-3 ring-1 ring-outline/40">
           <Link2 className="size-5 shrink-0 text-ink-2" aria-hidden />
-          <input value={url} onChange={(e) => { setUrl(e.target.value); if (e.target.value) setPick(null); }} inputMode="url" aria-label="Link URL" aria-invalid={!!url && !urlOk}
-            placeholder="Paste TikTok, YouTube, or article URL..." className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-ink-3" />
-          <button onClick={paste} className="h-8 shrink-0 rounded-full bg-sunken px-3 text-xs font-bold">Paste</button>
+          <input value={url} onChange={(e) => { setUrl(e.target.value); if (e.target.value) setPick(null); }} inputMode="url" aria-label="URL tautan" aria-invalid={!!url && !urlOk}
+            placeholder="Tempel URL TikTok, YouTube, atau artikel…" className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-ink-3" />
+          <button onClick={paste} className="h-8 shrink-0 rounded-full bg-sunken px-3 text-xs font-bold">Tempel</button>
         </div>
-        {url && !urlOk && <p role="alert" className="mt-1.5 text-[11px] font-semibold text-danger">Enter a full link starting with https://</p>}
+        {url && !urlOk && <p role="alert" className="mt-1.5 text-[11px] font-semibold text-danger">Masukkan tautan lengkap yang diawali https://</p>}
 
         <div className="mt-5 flex items-baseline justify-between">
-          <h3 className="text-[15px] font-bold">From My Library</h3>
-          <span className="text-[11px] text-ink-2">{library.length} saved</span>
+          <h3 className="text-[15px] font-bold">Dari Library Saya</h3>
+          <span className="text-[11px] text-ink-2">{library.length} tersimpan</span>
         </div>
         <ul className="mt-3 flex flex-col gap-2.5">
           {library.map((c) => {
@@ -48,20 +48,20 @@ export function LinkSheet({ library, value, onApply, onClose }: { library: Libra
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{c.title}</span>
-                    <span className="block text-[11px] text-ink-2">{[c.platform, c.category].filter(Boolean).join(" • ") || "Saved"}</span>
+                    <span className="block text-[11px] text-ink-2">{[c.platform, c.category].filter(Boolean).join(" • ") || "Tersimpan"}</span>
                   </span>
                   <span className={cn("inline-flex size-6 items-center justify-center rounded-full border", on ? "border-brand bg-brand text-white" : "border-outline/60")}>{on && <Check className="size-4" strokeWidth={3} aria-hidden />}</span>
                 </button>
               </li>
             );
           })}
-          {library.length === 0 && <li className="py-6 text-center text-sm text-ink-2">Your library is empty. Paste a link above to attach it.</li>}
+          {library.length === 0 && <li className="py-6 text-center text-sm text-ink-2">Library Anda masih kosong. Tempel tautan di atas untuk melampirkannya.</li>}
         </ul>
       </SheetBody>
       <SheetFooter>
         <div className="flex flex-col gap-2">
-          <Button size="lg" full disabled={!canApply} onClick={() => onApply(pick ? { kind: "library", id: pick } : { kind: "url", url: url.trim() })}>Attach to Activity</Button>
-          {value && <button onClick={() => onApply(null)} className="h-9 text-xs font-bold text-danger">Remove attached link</button>}
+          <Button size="lg" full disabled={!canApply} onClick={() => onApply(pick ? { kind: "library", id: pick } : { kind: "url", url: url.trim() })}>Lampirkan ke Aktivitas</Button>
+          {value && <button onClick={() => onApply(null)} className="h-9 text-xs font-bold text-danger">Hapus tautan terlampir</button>}
         </div>
       </SheetFooter>
     </BottomSheet>

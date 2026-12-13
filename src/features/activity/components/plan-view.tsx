@@ -39,7 +39,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
     setBusy(true); setError(null);
     const { error } = await createClient().from("activities").update({ assigned_member_id: memberId }).eq("id", a.id);
     setBusy(false);
-    if (error) { setError("Couldn't assign. Please try again."); return; }
+    if (error) { setError("Gagal menugaskan. Coba lagi."); return; }
     setItems((p) => p.map((x) => (x.id === a.id ? { ...x, assignedId: memberId } : x)));
     setAssigning(null);
   }
@@ -47,7 +47,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
     setBusy(true); setError(null);
     const { error } = await createClient().from("activities").update({ is_active: false }).eq("id", a.id); // soft delete keeps completion/star history
     setBusy(false);
-    if (error) { setError("Couldn't delete. Please try again."); return; }
+    if (error) { setError("Gagal menghapus. Coba lagi."); return; }
     setItems((p) => p.filter((x) => x.id !== a.id));
     setDeleting(null);
   }
@@ -56,7 +56,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
     try {
       await seedRoutines(createClient(), householdId, rooms);
       router.refresh();
-    } catch { setError("Couldn't load suggestions. Please try again."); }
+    } catch { setError("Gagal memuat saran. Coba lagi."); }
     setBusy(false);
   }
 
@@ -73,7 +73,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
       )}
 
       {rooms.length > 0 && (
-        <div role="tablist" aria-label="Rooms" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        <div role="tablist" aria-label="Ruangan" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {rooms.map((r) => {
             const Icon = roomIcon(r.category ?? r.name); const on = r.id === roomId;
             return (
@@ -92,7 +92,7 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
         <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-card p-6 text-center shadow-card">
           <Sparkles className="size-6 text-brand" aria-hidden />
           <p className="text-sm text-ink-2">Kami bisa membuat rutinitas awal berdasarkan ruangan Anda.</p>
-          <Button disabled={busy || rooms.length === 0} onClick={loadSuggested}>{busy ? "Loading…" : "Load suggested routines"}</Button>
+          <Button disabled={busy || rooms.length === 0} onClick={loadSuggested}>{busy ? "Memuat…" : "Muat saran rutinitas"}</Button>
         </div>
       )}
 
@@ -107,11 +107,11 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
               </div>
               {canManage ? (
                 <>
-                  <button onClick={() => setAssigning(a)} aria-label={who ? `Assigned to ${who}. Change` : `Assign ${a.title}`}
+                  <button onClick={() => setAssigning(a)} aria-label={who ? `Ditugaskan ke ${who}. Ubah` : `Tugaskan ${a.title}`}
                     className="inline-flex h-9 items-center gap-1.5 rounded-full bg-tint px-3 text-xs font-semibold">
-                    {who ? <><Avatar initials={initialOf(who)} />{who}</> : <><Plus className="size-4" aria-hidden />Assign</>}
+                    {who ? <><Avatar initials={initialOf(who)} />{who}</> : <><Plus className="size-4" aria-hidden />Tugaskan</>}
                   </button>
-                  <button onClick={() => setDeleting(a)} aria-label={`Delete ${a.title}`} className="inline-flex size-9 items-center justify-center rounded-full"><Trash2 className="size-[18px]" aria-hidden /></button>
+                  <button onClick={() => setDeleting(a)} aria-label={`Hapus ${a.title}`} className="inline-flex size-9 items-center justify-center rounded-full"><Trash2 className="size-[18px]" aria-hidden /></button>
                 </>
               ) : who ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold"><Avatar initials={initialOf(who)} />{who}</span> : null}
             </li>
@@ -125,10 +125,10 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
       )}
 
       {assigning && (
-        <BottomSheet title="Assign to" onClose={() => setAssigning(null)}>
+        <BottomSheet title="Tugaskan ke" onClose={() => setAssigning(null)}>
           <SheetBody>
             <ul className="flex flex-col gap-2">
-              {[{ id: null, name: "Unassigned" } as { id: string | null; name: string }, ...members].map((m) => {
+              {[{ id: null, name: "Belum ditugaskan" } as { id: string | null; name: string }, ...members].map((m) => {
                 const on = assigning.assignedId === m.id;
                 return (
                   <li key={m.id ?? "none"}>
@@ -145,12 +145,12 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
         </BottomSheet>
       )}
       {deleting && (
-        <BottomSheet title="Delete activity?" onClose={() => setDeleting(null)}>
-          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” will be removed from your routine. Past completions and stars are kept.</p></SheetBody>
+        <BottomSheet title="Hapus aktivitas?" onClose={() => setDeleting(null)}>
+          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” akan dihapus dari rutinitas Anda. Riwayat penyelesaian dan bintang tetap tersimpan.</p></SheetBody>
           <SheetFooter>
             <div className="flex gap-3">
-              <Button variant="tonal" size="lg" full onClick={() => setDeleting(null)}>Cancel</Button>
-              <Button variant="warning" size="lg" full disabled={busy} onClick={() => remove(deleting)}>{busy ? "Deleting…" : "Delete"}</Button>
+              <Button variant="tonal" size="lg" full onClick={() => setDeleting(null)}>Batal</Button>
+              <Button variant="warning" size="lg" full disabled={busy} onClick={() => remove(deleting)}>{busy ? "Menghapus…" : "Hapus"}</Button>
             </div>
           </SheetFooter>
         </BottomSheet>

@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { REPEAT_OPTIONS, keyFromRule, repeatLabel, ruleFor, type RepeatKey } from "../recurrence";
 
-const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
+const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 export function formatWhen(d: Date) {
   const h = d.getHours() % 12 || 12;
@@ -38,13 +38,13 @@ export function ScheduleSheet({ start, rule, onApply, onClose }: { start: Date; 
   }
 
   return (
-    <BottomSheet title="Schedule & Repeat" onClose={onClose}>
+    <BottomSheet title="Jadwal & Pengulangan" onClose={onClose}>
       <SheetBody>
         <div className="mt-1 flex items-center justify-between">
           <p className="text-[15px] font-bold" aria-live="polite">{MONTHS[date.getMonth()]} {date.getFullYear()}</p>
           <div className="flex gap-2">
-            <button aria-label="Previous week" onClick={() => shift(-7)} className="inline-flex size-8 items-center justify-center rounded-full bg-sunken"><ChevronLeft className="size-4" aria-hidden /></button>
-            <button aria-label="Next week" onClick={() => shift(7)} className="inline-flex size-8 items-center justify-center rounded-full bg-sunken"><ChevronRight className="size-4" aria-hidden /></button>
+            <button aria-label="Minggu sebelumnya" onClick={() => shift(-7)} className="inline-flex size-8 items-center justify-center rounded-full bg-sunken"><ChevronLeft className="size-4" aria-hidden /></button>
+            <button aria-label="Minggu berikutnya" onClick={() => shift(7)} className="inline-flex size-8 items-center justify-center rounded-full bg-sunken"><ChevronRight className="size-4" aria-hidden /></button>
           </div>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1.5">
@@ -58,26 +58,26 @@ export function ScheduleSheet({ start, rule, onApply, onClose }: { start: Date; 
           })}
         </div>
 
-        <h3 className="mt-5 text-[15px] font-bold">Time</h3>
+        <h3 className="mt-5 text-[15px] font-bold">Waktu</h3>
         <div className="mt-2 flex items-center gap-3 rounded-lg bg-sunken p-3">
           <span className="inline-flex size-10 items-center justify-center rounded-full bg-mint/60 text-brand"><Clock className="size-5" aria-hidden /></span>
           <div className="flex flex-1 items-center gap-1">
-            <select aria-label="Hour" value={hour12} onChange={(e) => setHour12(Number(e.target.value))} className={sel}>
+            <select aria-label="Jam" value={hour12} onChange={(e) => setHour12(Number(e.target.value))} className={sel}>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}</option>)}
             </select>
             <span className="text-xl font-bold">:</span>
-            <select aria-label="Minute" value={minute} onChange={(e) => setMinute(Number(e.target.value))} className={sel}>
+            <select aria-label="Menit" value={minute} onChange={(e) => setMinute(Number(e.target.value))} className={sel}>
               {Array.from({ length: 60 }, (_, i) => i).map((m) => <option key={m} value={m}>{String(m).padStart(2, "0")}</option>)}
             </select>
           </div>
-          <div role="group" aria-label="AM or PM" className="flex rounded-full bg-white p-1">
+          <div role="group" aria-label="AM atau PM" className="flex rounded-full bg-white p-1">
             {[false, true].map((isPm) => (
               <button key={String(isPm)} aria-pressed={pm === isPm} onClick={() => setPm(isPm)} className={cn("h-8 rounded-full px-3 text-xs font-bold", pm === isPm ? "bg-brand text-white" : "text-ink-2")}>{isPm ? "PM" : "AM"}</button>
             ))}
           </div>
         </div>
 
-        <h3 className="mt-5 text-[15px] font-bold">Repeat</h3>
+        <h3 className="mt-5 text-[15px] font-bold">Ulangi</h3>
         <div className="mt-2 flex flex-wrap gap-2">
           {repeat === "keep" && <span className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-[13px] font-bold text-white">{repeatLabel(rule)}</span>}
           {REPEAT_OPTIONS.map((o) => (
@@ -85,7 +85,7 @@ export function ScheduleSheet({ start, rule, onApply, onClose }: { start: Date; 
           ))}
         </div>
       </SheetBody>
-      <SheetFooter><Button size="lg" full onClick={apply}>Apply Schedule</Button></SheetFooter>
+      <SheetFooter><Button size="lg" full onClick={apply}>Terapkan Jadwal</Button></SheetFooter>
     </BottomSheet>
   );
 }

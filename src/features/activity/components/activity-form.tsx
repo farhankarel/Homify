@@ -42,7 +42,7 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
 
   const valid = title.trim().length > 0 && !!roomId;
   const invNames = invIds.map((id) => inventory.find((i) => i.id === id)?.name).filter(Boolean).join(", ");
-  const linkText = link?.kind === "library" ? `${library.find((c) => c.id === link.id)?.title ?? "Library item"} (My Library)` : link?.kind === "url" ? new URL(link.url).hostname : "";
+  const linkText = link?.kind === "library" ? `${library.find((c) => c.id === link.id)?.title ?? "Item Library"} (Library Saya)` : link?.kind === "url" ? new URL(link.url).hostname : "";
   const edit = mode === "edit";
 
   async function save() {
@@ -82,13 +82,13 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
       router.push(`/activity-plan?room=${roomId}`);
       router.refresh();
     } catch {
-      setError("Couldn't save the activity. Please try again.");
+      setError("Gagal menyimpan aktivitas. Coba lagi.");
       setSaving(false);
     }
   }
 
   const rooms_ = (
-    <div role="radiogroup" aria-label="Room" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+    <div role="radiogroup" aria-label="Ruangan" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
       {rooms.map((r) => {
         const Icon = roomIcon(r.category ?? r.name); const on = r.id === roomId;
         return (
@@ -100,12 +100,12 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
       })}
     </div>
   );
-  const nameField = <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Activity" placeholder="Activity" className={edit ? cn(field, "font-semibold") : field} />;
+  const nameField = <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Aktivitas" placeholder="Nama aktivitas" className={edit ? cn(field, "font-semibold") : field} />;
   const when = <span suppressHydrationWarning>{formatWhen(start)}</span>;
   const assign = (
     <div>
-      {edit && <p className="mb-2 text-[13px] font-semibold">Assign to:</p>}
-      <div role="radiogroup" aria-label="Assign to" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+      {edit && <p className="mb-2 text-[13px] font-semibold">Tugaskan ke:</p>}
+      <div role="radiogroup" aria-label="Tugaskan ke" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         {members.map((m) => {
           const on = m.id === assignedId;
           return (
@@ -122,9 +122,9 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
   return (
     <div className="flex min-h-dvh flex-col bg-canvas-alt">
       <header className="flex items-center gap-3 px-4 pt-4">
-        <Link href="/activity-plan" aria-label="Close" className="inline-flex size-11 items-center justify-center rounded-full bg-card shadow-card"><X className="size-5" aria-hidden /></Link>
-        <h1 className="flex-1 text-[17px] font-bold tracking-[-0.425px]">{edit ? "Edit Activity" : "New Activity"}</h1>
-        <span className="inline-flex h-7 items-center gap-1 rounded-full bg-peach px-3 text-[11px] font-bold text-on-peach"><Star className="size-3 fill-current" aria-hidden />{initial.reward} Stars</span>
+        <Link href="/activity-plan" aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full bg-card shadow-card"><X className="size-5" aria-hidden /></Link>
+        <h1 className="flex-1 text-[17px] font-bold tracking-[-0.425px]">{edit ? "Ubah Aktivitas" : "Aktivitas Baru"}</h1>
+        <span className="inline-flex h-7 items-center gap-1 rounded-full bg-peach px-3 text-[11px] font-bold text-on-peach"><Star className="size-3 fill-current" aria-hidden />{initial.reward} Bintang</span>
       </header>
 
       <main className="px-4 pt-5">
@@ -132,30 +132,30 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
           {edit ? <>{rooms_}{nameField}</> : <>{nameField}{rooms_}</>}
           {edit ? (
             <button onClick={() => setSheet("schedule")} className={cn(rowBtn, "justify-between")}>
-              <span><span className="text-ink-2">Repeat: </span>{repeatLabel(rule)}</span>{when}
+              <span><span className="text-ink-2">Ulangi: </span>{repeatLabel(rule)}</span>{when}
             </button>
           ) : (
             <div className="grid grid-cols-[1.1fr_1fr] gap-3">
-              <button onClick={() => setSheet("schedule")} className={rowBtn} aria-label="Date and time">{when}</button>
-              <button onClick={() => setSheet("schedule")} className={rowBtn}><span><span className="text-ink-2">Repeat: </span><span className="text-xs">{repeatLabel(rule)}</span></span></button>
+              <button onClick={() => setSheet("schedule")} className={rowBtn} aria-label="Tanggal dan waktu">{when}</button>
+              <button onClick={() => setSheet("schedule")} className={rowBtn}><span><span className="text-ink-2">Ulangi: </span><span className="text-xs">{repeatLabel(rule)}</span></span></button>
             </div>
           )}
           <button onClick={() => setSheet("inventory")} className={cn(rowBtn, edit && "font-semibold")}>
             {edit && <Package className="size-[18px] shrink-0" aria-hidden />}
-            <span className={cn("flex-1 truncate", !invNames && "text-ink-3 font-normal")}>{invNames || "Related Inventory"}</span>{edit && <ChevronRight className="size-4 text-ink-2" aria-hidden />}
+            <span className={cn("flex-1 truncate", !invNames && "text-ink-3 font-normal")}>{invNames || "Inventaris terkait"}</span>{edit && <ChevronRight className="size-4 text-ink-2" aria-hidden />}
           </button>
           <button onClick={() => setSheet("link")} className={cn(rowBtn, edit && "font-semibold")}>
             {edit && <BookOpen className="size-[18px] shrink-0" aria-hidden />}
-            <span className={cn("flex-1 truncate", !linkText && "text-ink-3 font-normal")}>{linkText || "Add article or Link"}</span>{edit && <ChevronRight className="size-4 text-ink-2" aria-hidden />}
+            <span className={cn("flex-1 truncate", !linkText && "text-ink-3 font-normal")}>{linkText || "Tambah artikel atau tautan"}</span>{edit && <ChevronRight className="size-4 text-ink-2" aria-hidden />}
           </button>
-          {edit && <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} aria-label="Note" placeholder="Note:" className={field} />}
+          {edit && <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} aria-label="Catatan" placeholder="Catatan:" className={field} />}
           {assign}
         </div>
       </main>
 
       <div className="mt-auto flex flex-col gap-2 px-4 pt-6 pb-6">
         {error && <p role="alert" className="text-center text-xs font-semibold text-danger">{error}</p>}
-        <Button size="lg" full disabled={!valid || saving} onClick={save} className="disabled:bg-sunken disabled:text-ink-3 disabled:opacity-100 disabled:shadow-none">{saving ? "Saving…" : "Save"}</Button>
+        <Button size="lg" full disabled={!valid || saving} onClick={save} className="disabled:bg-sunken disabled:text-ink-3 disabled:opacity-100 disabled:shadow-none">{saving ? "Menyimpan…" : "Simpan"}</Button>
       </div>
 
       {sheet === "schedule" && <ScheduleSheet start={start} rule={rule} onClose={() => setSheet(null)} onApply={(s, r) => { setStart(s); setRule(r); setSheet(null); }} />}

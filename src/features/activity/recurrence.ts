@@ -4,8 +4,8 @@ import type { Tone } from "@/components/shared/badge";
 export type RepeatKey = "never" | "daily" | "weekly" | "weekdays" | "monthly";
 
 export const REPEAT_OPTIONS: { key: RepeatKey; label: string }[] = [
-  { key: "never", label: "Never" }, { key: "daily", label: "Daily" }, { key: "weekly", label: "Weekly" },
-  { key: "weekdays", label: "Mon-Fri" }, { key: "monthly", label: "Monthly" },
+  { key: "never", label: "Tidak" }, { key: "daily", label: "Harian" }, { key: "weekly", label: "Mingguan" },
+  { key: "weekdays", label: "Sen–Jum" }, { key: "monthly", label: "Bulanan" },
 ];
 
 const DAY_CODES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -41,11 +41,11 @@ export function keyFromRule(rule: string | null): RepeatKey | null {
   return null;
 }
 
-/** English label for the form/sheet ("Repeat: Never"). */
+/** Label for the form/sheet ("Ulangi: Tidak"). */
 export function repeatLabel(rule: string | null): string {
   const k = keyFromRule(rule);
   if (k) return REPEAT_OPTIONS.find((o) => o.key === k)!.label;
-  return `${parse(rule)?.days.length ?? 0}x weekly`;
+  return `${parse(rule)?.days.length ?? 0}x seminggu`;
 }
 
 /** Indonesian frequency badge for the routine list (Figma: Harian / 3 kali seminggu / Mingguan / Bulanan). */
