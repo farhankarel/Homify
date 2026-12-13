@@ -10,15 +10,19 @@ import { useCopy } from "@/lib/use-copy";
 import { categoryOf } from "../options";
 import type { LibraryItem } from "../types";
 import type { Detail } from "../data";
+import { AddMealSheet } from "@/features/meal/components/add-sheet";
+import type { RecipeOption } from "@/features/meal/types";
 import { Thumb } from "./thumb";
 
-export function DetailView({ item, detail, saved, canManage }: { item: LibraryItem; detail: Detail; saved: string; canManage: boolean }) {
+export function DetailView({ item, detail, saved, canManage, householdId, today }: { item: LibraryItem; detail: Detail; saved: string; canManage: boolean; householdId: string; today: string }) {
   const router = useRouter();
   const { copied, copy } = useCopy();
   const [notes, setNotes] = useState(item.notes ?? "");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(notes);
   const [menu, setMenu] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const recipe: RecipeOption = { id: item.id, title: item.title, servings: item.servings, ingredients: detail.ingredients };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cat = categoryOf(item.category);
@@ -69,8 +73,8 @@ export function DetailView({ item, detail, saved, canManage }: { item: LibraryIt
 
         {detail.ingredients.length > 0 && (
           <section aria-labelledby="ing-h" className="rounded-lg bg-card p-4 shadow-card">
-            <h2 id="ing-h" className="text-[15px] font-bold">{item.category === "Parenting" ? "Prepared" : "Ingredients"}</h2>
-            <ul className="mt-3 flex flex-col gap-2">{detail.ingredients.map((t, i) => <li key={i} className="flex items-start gap-2 rounded-md bg-canvas-alt px-3 py-2.5 text-[13px] leading-5"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" />{t}</li>)}</ul>
+            <h2 id="ing-h" className="text-[15px] font-bold">{item.category === "Parenting" ? "Prepared" : "Ingredients"}{item.servings ? <span className="ml-2 rounded-full bg-mint/60 px-2 py-0.5 text-[11px] font-bold text-on-mint">{item.servings} Porsi</span> : null}</h2>
+            <ul className="mt-3 flex flex-col gap-2">{detail.ingredients.map((g, i) => <li key={i} className="flex items-start gap-2 rounded-md bg-canvas-alt px-3 py-2.5 text-[13px] leading-5"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" />{g.text}</li>)}</ul>
           </section>
         )}
         {detail.steps.length > 0 && (
@@ -99,10 +103,11 @@ export function DetailView({ item, detail, saved, canManage }: { item: LibraryIt
 
       {canManage && (
         <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] border-t border-outline/20 bg-white/90 px-4 py-3 backdrop-blur">
-          <Button href={`/activity-plan/new?content=${item.id}`} size="lg" full>+ Add to Activity</Button>
+          <div className="flex gap-3"><Button href={`/activity-plan/new?content=${item.id}`} variant="tonal" size="lg" full>+ Add to Activity</Button>{item.category === "Recipes" && <Button size="lg" full onClick={() => setPlanning(true)}>+ Add to Meal Plan</Button>}</div>
         </div>
       )}
 
+      {planning && <AddMealSheet householdId={householdId} day={today} mode="library" recipes={[recipe]} recipe={recipe} onClose={() => setPlanning(false)} onSaved={(d) => router.push(`/meal-plan?d=${d}`)} />}
       {menu && (
         <BottomSheet title="Options" onClose={() => setMenu(false)}>
           <SheetBody><p className="text-sm text-ink-2">Delete “{item.title}” from your library? Activities that use it keep working, but lose the attached link.</p>{error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}</SheetBody>

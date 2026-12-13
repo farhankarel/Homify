@@ -69,3 +69,7 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 - Figma `3:6821` My Library, `3:6968` Detail, `3:7101` Save New Inspiration (note: `3:6241` is Meal Plan).
 - Deviations: no settings gear / filter button; no AI summary, extracted recipe, ingredient checklist or auto-detected title/thumbnail (placeholder tile with platform icon instead); Title is a typed field; "+ Activity" replaces the per-category "+ Meal Plan / + Calendar" chips; bottom actions reduced to "+ Add to Activity"; delete via the ⋮ menu; Home article cards link to the detail page.
 - Only owner/adults can save, edit or delete (RLS `can_manage`); all members can read.
+
+## Meal Plan
+- Migration 0010: `contents.servings`; `meals.servings/status/cooked_at`; `complete_meal()` (only deduction path). Ingredient snapshot in `meal_ingredients`.
+- Next: Grocery screen (purchase flow that confirms received quantity before updating Inventory).

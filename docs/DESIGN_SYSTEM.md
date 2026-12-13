@@ -503,3 +503,9 @@ Fixes:
 - Figma only shows Recipes and Kids Learning. Home & Cleaning uses "Bahan bahan" / "Langkah"; Parenting uses "Yang disiapkan" / "Poin penting" (our wording).
 - The "AI Summary & Extract Recipe" toggle is omitted: no AI extraction exists yet.
 - Judul/Bahan/Langkah are multi-line textareas (one item per line) instead of single-line inputs.
+
+## Deviations: Meal Plan (Figma 19:26489 empty, 19:27219 populated)
+- Figma file was re-created; Meal Plan nodes are now `19:*` (old `3:6241` is gone).
+- Kept the 5-tab nav; placeholder tiles replace meal photos; "Saran Pintar" / Smart Match banner and settings gear omitted (no suggestion engine).
+- Added (not in Figma): "+ From Library / + Manual" row, "Mark as Cooked" + confirm sheet, "Remove", expandable ingredient list with match states, and the Add Meal sheet (date, meal type, servings).
+- Selected day pill and sync button use `brand` (no darker green token).

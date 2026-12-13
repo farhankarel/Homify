@@ -19,5 +19,5 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const item = await getLibraryItem(ctx, id);
   if (!item) notFound();
   const detail = await getLibraryDetail(ctx, id);
-  return <DetailView item={item} detail={detail} saved={savedLabel(item.createdAt, jakartaDay(new Date()))} canManage={ctx.canManage} />;
+  return <DetailView item={item} detail={detail} saved={savedLabel(item.createdAt, jakartaDay(new Date()))} canManage={ctx.canManage} householdId={ctx.householdId} today={jakartaDay(new Date())} />;
 }

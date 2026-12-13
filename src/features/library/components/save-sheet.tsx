@@ -23,6 +23,7 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
   const [tagDraft, setTagDraft] = useState<string | null>(null);
   const [ingredients, setIngredients] = useState("");
   const [steps, setSteps] = useState("");
+  const [servings, setServings] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
   const [detecting, setDetecting] = useState(false);
   const [autoTitle, setAutoTitle] = useState<string | null>(null);
@@ -67,14 +68,14 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
     const clean = url.trim();
     if (existing.some((i) => i.sourceUrl === clean)) { setError("This link is already in your library."); return; }
     setBusy(true); setError(null);
-    const row = { household_id: householdId, title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, created_by: userId };
+    const row = { household_id: householdId, title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, servings, created_by: userId };
     const { data, error } = await createClient().from("contents").insert(row).select("id, created_at").single();
     if (error) { setError("Couldn't save to your library. Please try again."); setBusy(false); return; }
     const ing = splitLines(ingredients).slice(0, 60).map(parseIngredient).map((p, i) => ({ content_id: data.id, position: i, text: p.text, name: p.name.slice(0, 120), quantity: p.quantity, unit: p.unit }));
     const stp = splitLines(steps).slice(0, 60).map((t, i) => ({ content_id: data.id, position: i, instruction: t.slice(0, 600) }));
     const [a, b] = await Promise.all([ing.length ? createClient().from("content_ingredients").insert(ing) : null, stp.length ? createClient().from("content_steps").insert(stp) : null]);
     if (a?.error || b?.error) setError("Saved, but the ingredients or steps couldn't be stored. Open the item to check.");
-    onSaved({ id: data.id, title: row.title, sourceUrl: clean, platform: row.platform, category, tags, notes: row.description, createdAt: data.created_at });
+    onSaved({ id: data.id, title: row.title, sourceUrl: clean, platform: row.platform, category, tags, notes: row.description, servings, createdAt: data.created_at });
   }
 
   return (
@@ -117,6 +118,7 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
         <input id="lib-title" value={title} maxLength={120} onChange={(e) => { typedTitle.current = true; setTitle(e.target.value); }} placeholder="Judul" className={`${field} mt-2`} />
         <label htmlFor="lib-ing" className="mt-4 block text-[13px] font-bold">{labels.ingredients} <span className="font-medium text-ink-3">(satu per baris, opsional)</span></label>
         <textarea id="lib-ing" value={ingredients} maxLength={3000} rows={3} onChange={(e) => setIngredients(e.target.value)} placeholder={`${labels.ingredients}\n2 siung bawang putih`} className={`${field} mt-2 resize-none`} />
+        <div className="mt-4 flex items-center justify-between"><label htmlFor="lib-servings" className="text-[13px] font-bold">Porsi <span className="font-medium text-ink-3">(opsional)</span></label><input id="lib-servings" type="number" inputMode="numeric" min={1} max={50} value={servings ?? ""} onChange={(e) => { const n = Math.floor(Number(e.target.value)); setServings(e.target.value && n >= 1 && n <= 50 ? n : null); }} placeholder="4" className="h-10 w-20 rounded-full bg-canvas-alt px-3 text-center text-[13px] outline-none ring-1 ring-outline/30 focus-visible:ring-2 focus-visible:ring-brand" /></div>
         <label htmlFor="lib-steps" className="mt-4 block text-[13px] font-bold">{labels.steps} <span className="font-medium text-ink-3">(satu per baris, opsional)</span></label>
         <textarea id="lib-steps" value={steps} maxLength={6000} rows={3} onChange={(e) => setSteps(e.target.value)} placeholder={labels.steps} className={`${field} mt-2 resize-none`} />
 
