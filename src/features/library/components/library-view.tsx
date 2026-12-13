@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, BookOpen, Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils/cn";
+import { CATEGORIES, categoryOf } from "../options";
+import { savedLabel } from "../format";
+import type { LibraryItem } from "../types";
+import { SaveSheet } from "./save-sheet";
+import { Thumb } from "./thumb";
+
+export function LibraryView({ householdId, userId, initial, today, canManage }: { householdId: string; userId: string; initial: LibraryItem[]; today: string; canManage: boolean }) {
+  const router = useRouter();
+  const [items, setItems] = useState(initial);
+  const [category, setCategory] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [all, setAll] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const needle = q.trim().toLowerCase();
+  const filtered = items.filter((i) => (!category || i.category === category) && (!needle || [i.title, i.notes ?? "", ...i.tags].some((s) => s.toLowerCase().includes(needle))));
+  const list = all || category || needle ? filtered : filtered.slice(0, 3);
+
+  return (
+    <main className="px-4 pt-3 pb-28">
+      <header className="relative flex h-10 items-center">
+        <button aria-label="Back" onClick={() => router.push("/home")} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-sunken"><ArrowLeft className="size-6" aria-hidden /></button>
+        <h1 className="absolute inset-x-12 text-center text-[17px] font-bold tracking-[-0.425px]">My Library</h1>
+      </header>
+
+      <label className="mt-3 flex items-center gap-2 rounded-full bg-card px-4 py-3 shadow-card">
+        <Search className="size-4 text-ink-2" aria-hidden />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search library" placeholder="Search recipes, ideas, tutorials…" className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
+      </label>
+
+      <ul className="mt-4 grid grid-cols-2 gap-3">
+        {CATEGORIES.map((c) => {
+          const Icon = c.icon; const on = category === c.name;
+          return (
+            <li key={c.name}>
+              <button aria-pressed={on} onClick={() => setCategory(on ? null : c.name)} className={cn("flex h-[124px] w-full flex-col justify-between rounded-lg bg-card p-3.5 text-left shadow-card ring-2 transition", on ? "ring-brand" : "ring-transparent")}>
+                <span className={cn("inline-flex size-10 items-center justify-center rounded-md", { mint: "bg-mint/50 text-on-mint", periwinkle: "bg-periwinkle text-ink-2", teal: "bg-teal/50 text-on-teal", peach: "bg-peach/60 text-peach-strong" }[c.tone as "mint" | "periwinkle" | "teal" | "peach"])}><Icon className="size-5" aria-hidden /></span>
+                <span><span className="block text-[15px] font-bold">{c.name}</span><span className="block text-[11px] text-ink-2">{c.hint}</span></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-6 flex items-baseline justify-between">
+        <h2 className="text-lg font-bold tracking-[-0.45px]">{category ?? "Recently Saved"}</h2>
+        {!category && !needle && filtered.length > 3 && <button onClick={() => setAll((v) => !v)} className="text-xs font-bold text-brand">{all ? "Show less" : "See all"}</button>}
+        {category && <button onClick={() => setCategory(null)} className="text-xs font-bold text-brand">Clear</button>}
+      </div>
+
+      {items.length === 0 ? (
+        <div className="mt-3 flex flex-col items-center gap-2 rounded-lg bg-card p-8 text-center shadow-card">
+          <BookOpen className="size-8 text-ink-3" aria-hidden />
+          <h3 className="text-[15px] font-bold">Belum ada ide tersimpan</h3>
+          <p className="text-sm text-ink-2">{canManage ? "Simpan link resep, tutorial, atau tips dari TikTok, Instagram, YouTube, atau website." : "Minta owner atau dewasa untuk menyimpan ide pertama."}</p>
+        </div>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-3">
+          {list.map((i) => {
+            const cat = categoryOf(i.category);
+            return (
+              <li key={i.id} className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card">
+                <Link href={`/articles/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Open ${i.title}`}>
+                  <Thumb platform={i.platform} category={i.category} className="size-20 shrink-0 rounded-md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] leading-5 font-bold">{i.title}</span>
+                    <span className="block truncate text-xs text-ink-2">{[i.platform, cat?.name ?? i.category].filter(Boolean).join(" · ")}</span>
+                    <span className="mt-2 block text-[11px] font-semibold text-ink-3">{savedLabel(i.createdAt, today)}</span>
+                  </span>
+                </Link>
+                {canManage && <Link href={`/activity-plan/new?content=${i.id}`} className="self-end rounded-full bg-mint/60 px-2.5 py-1 text-[11px] font-bold text-on-mint">+ Activity</Link>}
+              </li>
+            );
+          })}
+          {list.length === 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Tidak ada yang cocok.</li>}
+        </ul>
+      )}
+
+      {canManage && (
+        <div className="fixed inset-x-0 bottom-24 z-10 mx-auto w-full max-w-[430px] px-4">
+          <Button size="lg" full onClick={() => setSaving(true)}><Plus className="size-5" aria-hidden />Save New Inspiration</Button>
+        </div>
+      )}
+      {saving && <SaveSheet householdId={householdId} userId={userId} existing={items} onClose={() => setSaving(false)} onSaved={(i) => { setItems((p) => [i, ...p]); setSaving(false); }} />}
+    </main>
+  );
+}

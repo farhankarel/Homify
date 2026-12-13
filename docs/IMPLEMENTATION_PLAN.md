@@ -64,3 +64,8 @@ Recommended order tweak: do **auth + schema/RLS skeleton early (end of Phase 1)*
 ## Profile / Family (done: code complete)
 - Figma `3:7234` Family, `3:7552` Member Progress, `3:7783` Invite. Migration 0008.
 - Deviations: no photos (initials / home icon), no gear button, no "Change Family Picture", "Manage Permissions" merged into "Manage Family Members & Roles", no Pending Invitations (join by code is immediate; adults can already remove members), history shows due time (not completion time), "On Track" badge at >= 70% (assumption). Joiners default to role adult (owner can change roles). Invitation link = /setup/join?code=CODE (recipient must sign in first, then open the link again).
+
+## Library (done: code complete)
+- Figma `3:6821` My Library, `3:6968` Detail, `3:7101` Save New Inspiration (note: `3:6241` is Meal Plan).
+- Deviations: no settings gear / filter button; no AI summary, extracted recipe, ingredient checklist or auto-detected title/thumbnail (placeholder tile with platform icon instead); Title is a typed field; "+ Activity" replaces the per-category "+ Meal Plan / + Calendar" chips; bottom actions reduced to "+ Add to Activity"; delete via the ⋮ menu; Home article cards link to the detail page.
+- Only owner/adults can save, edit or delete (RLS `can_manage`); all members can read.

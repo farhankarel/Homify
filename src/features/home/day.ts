@@ -26,3 +26,6 @@ export function relativeDayTime(iso: string, today: string) {
   const when = d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : d === addDays(today, 1) ? "Tomorrow" : shortFmt.format(new Date(iso));
   return `${when}, ${clockFmt.format(new Date(iso))}`;
 }
+
+/** Whole Jakarta days from `a` to `b` (YYYY-MM-DD). */
+export const daysBetween = (a: string, b: string) => Math.round((utc(b) - utc(a)) / 86400000);

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SectionHeader } from "@/components/shared/section-header";
 import { Badge } from "@/components/shared/badge";
 import { BookOpen } from "lucide-react";
@@ -13,7 +14,7 @@ export function ArticlePreview({ articles }: { articles: Article[] }) {
       ) : (
       <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
         {articles.map((a) => (
-          <li key={a.id} className="w-52 shrink-0 overflow-hidden rounded-lg bg-card shadow-soft">
+          <li key={a.id} className="w-52 shrink-0 overflow-hidden rounded-lg bg-card shadow-soft"><Link href={`/articles/${a.id}`} className="block">
             <div className="h-24 bg-gradient-to-br from-tint to-periwinkle" aria-hidden />
             <div className="flex flex-col gap-1.5 p-3">
               <div className="flex items-center justify-between">
@@ -22,7 +23,7 @@ export function ArticlePreview({ articles }: { articles: Article[] }) {
               </div>
               <p className="text-[13px] leading-[18px] font-bold">{a.title}</p>
             </div>
-          </li>
+          </Link></li>
         ))}
       </ul>
       )}

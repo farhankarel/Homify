@@ -1,5 +1,21 @@
-import { ComingSoon } from "@/components/shared/coming-soon";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getActivityContext } from "@/features/activity/data";
+import { LibraryView } from "@/features/library/components/library-view";
+import { listLibrary } from "@/features/library/data";
+import { jakartaDay } from "@/features/home/day";
 
 export default function Page() {
-  return <ComingSoon title="Article Library" phase="Phase 6" />;
+  return (
+    <Suspense fallback={<main aria-busy className="flex flex-col gap-4 px-4 pt-20">{[12, 32, 24, 24].map((h, i) => <div key={i} className="animate-pulse rounded-lg bg-sunken" style={{ height: h * 4 }} />)}</main>}>
+      <Content />
+    </Suspense>
+  );
+}
+
+async function Content() {
+  await connection(); // "Saved today / yesterday" labels depend on the current day
+  const ctx = await getActivityContext();
+  const items = await listLibrary(ctx);
+  return <LibraryView householdId={ctx.householdId} userId={ctx.userId} initial={items} today={jakartaDay(new Date())} canManage={ctx.canManage} />;
 }

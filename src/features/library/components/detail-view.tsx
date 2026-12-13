@@ -1,0 +1,100 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowUpRight, MoreVertical, PenLine, Share2, Users } from "lucide-react";
+import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
+import { useCopy } from "@/lib/use-copy";
+import { categoryOf } from "../options";
+import type { LibraryItem } from "../types";
+import { Thumb } from "./thumb";
+
+export function DetailView({ item, saved, canManage }: { item: LibraryItem; saved: string; canManage: boolean }) {
+  const router = useRouter();
+  const { copied, copy } = useCopy();
+  const [notes, setNotes] = useState(item.notes ?? "");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(notes);
+  const [menu, setMenu] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cat = categoryOf(item.category);
+
+  async function share() {
+    if (!item.sourceUrl) return;
+    if (navigator.share) { try { await navigator.share({ title: item.title, url: item.sourceUrl }); } catch { /* cancelled */ } } else await copy("share", item.sourceUrl);
+  }
+  async function saveNotes() {
+    setBusy(true); setError(null);
+    const value = draft.trim().slice(0, 1000);
+    const { error } = await createClient().from("contents").update({ description: value || null }).eq("id", item.id);
+    setBusy(false);
+    if (error) { setError("Couldn't save the note. Please try again."); return; }
+    setNotes(value); setEditing(false);
+  }
+  async function remove() {
+    setBusy(true); setError(null);
+    const { error } = await createClient().from("contents").delete().eq("id", item.id);
+    if (error) { setError("Couldn't delete this item. Please try again."); setBusy(false); return; }
+    router.push("/articles"); router.refresh();
+  }
+
+  return (
+    <div className="min-h-dvh bg-canvas pb-28">
+      <header className="flex items-center justify-between px-4 pt-3">
+        <div className="flex items-center gap-1"><button aria-label="Back" onClick={() => router.push("/articles")} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-sunken"><ArrowLeft className="size-6" aria-hidden /></button><h1 className="text-[17px] font-bold tracking-[-0.425px]">Detail</h1></div>
+        <div className="flex items-center">
+          {item.sourceUrl && <button aria-label={copied === "share" ? "Link copied" : "Share link"} onClick={share} className="inline-flex size-10 items-center justify-center rounded-full"><Share2 className="size-5" aria-hidden /></button>}
+          {canManage && <button aria-label="More options" onClick={() => setMenu(true)} className="inline-flex size-10 items-center justify-center rounded-full"><MoreVertical className="size-5" aria-hidden /></button>}
+        </div>
+      </header>
+
+      <main className="mt-2 flex flex-col gap-4 px-4">
+        <section className="overflow-hidden rounded-lg bg-card shadow-card">
+          <div className="relative">
+            <Thumb platform={item.platform} category={item.category} className="h-52 w-full" />
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-bold shadow-card"><span aria-hidden className="size-1.5 rounded-full bg-ink" />{[item.platform, cat?.name ?? item.category].filter(Boolean).join(" • ")}</span>
+            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white"><Users className="size-3" aria-hidden />Family Library</span>
+          </div>
+          <div className="flex flex-col gap-3 p-4">
+            <h2 className="text-xl leading-7 font-bold tracking-[-0.5px]">{item.title}</h2>
+            <p className="text-xs text-ink-2">{saved}</p>
+            {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-sunken px-4 text-xs font-bold">Open Original Link<ArrowUpRight className="size-3.5" aria-hidden /></a>}
+            {item.tags.length > 0 && <ul className="flex flex-wrap gap-2">{item.tags.map((t) => <li key={t} className="rounded-full bg-peach/60 px-3 py-1 text-xs font-semibold text-peach-strong">#{t}</li>)}</ul>}
+          </div>
+        </section>
+
+        <section aria-labelledby="notes-h" className="rounded-lg bg-card p-4 shadow-card">
+          <div className="flex items-center justify-between">
+            <h2 id="notes-h" className="flex items-center gap-2 text-[15px] font-bold"><PenLine className="size-[18px] text-peach-strong" aria-hidden />Personal Notes</h2>
+            {canManage && !editing && <button onClick={() => { setDraft(notes); setEditing(true); }} className="text-xs font-bold text-brand">{notes ? "Edit" : "Add"}</button>}
+          </div>
+          {editing ? (
+            <div className="mt-3 flex flex-col gap-2">
+              <textarea value={draft} maxLength={1000} rows={4} aria-label="Personal notes" onChange={(e) => setDraft(e.target.value)} className="w-full resize-none rounded-md bg-canvas-alt px-4 py-3 text-[13px] outline-none ring-1 ring-outline/30 focus-visible:ring-2 focus-visible:ring-brand" />
+              {error && <p role="alert" className="text-xs font-semibold text-danger">{error}</p>}
+              <div className="flex gap-2"><Button variant="tonal" full onClick={() => setEditing(false)}>Cancel</Button><Button full disabled={busy} onClick={saveNotes}>{busy ? "Saving…" : "Save"}</Button></div>
+            </div>
+          ) : (
+            <p className="mt-3 rounded-md bg-canvas-alt p-3 text-[13px] leading-5 text-ink-2">{notes || "No notes yet."}</p>
+          )}
+        </section>
+      </main>
+
+      {canManage && (
+        <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] border-t border-outline/20 bg-white/90 px-4 py-3 backdrop-blur">
+          <Button href={`/activity-plan/new?content=${item.id}`} size="lg" full>+ Add to Activity</Button>
+        </div>
+      )}
+
+      {menu && (
+        <BottomSheet title="Options" onClose={() => setMenu(false)}>
+          <SheetBody><p className="text-sm text-ink-2">Delete “{item.title}” from your library? Activities that use it keep working, but lose the attached link.</p>{error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}</SheetBody>
+          <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setMenu(false)}>Cancel</Button><Button variant="warning" size="lg" full disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Delete"}</Button></div></SheetFooter>
+        </BottomSheet>
+      )}
+    </div>
+  );
+}
