@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getActivityContext } from "@/features/activity/data";
+import { jakartaDay } from "@/features/home/day";
 import { getHomeExtras, getHomeLive } from "@/features/home/data";
 import { HomeLive } from "@/features/home/components/home-live";
 import { BrandHeader } from "@/components/layout/top-bar";
@@ -33,10 +34,13 @@ async function HomeContent() {
   await connection(); // time-dependent greeting/date must be computed per request
   // Everything on Home is real data; sections without data show their empty state.
   const ctx = await getActivityContext();
-  const { data: profile } = await ctx.supabase.from("profiles").select("name").eq("id", ctx.userId).maybeSingle();
   const now = new Date();
-  const live = await getHomeLive(ctx, now);
-  const extras = await getHomeExtras(ctx, live.today);
+  // Independent queries run together (each round trip to the database costs time).
+  const [{ data: profile }, live, extras] = await Promise.all([
+    ctx.supabase.from("profiles").select("name").eq("id", ctx.userId).maybeSingle(),
+    getHomeLive(ctx, now),
+    getHomeExtras(ctx, jakartaDay(now)),
+  ]);
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(now));
 
   return (
