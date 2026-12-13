@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { Link2, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link2, Plus, Sparkles, X } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
-import { CATEGORIES, PLATFORMS, detectPlatform, validUrl, type Platform } from "../options";
+import { CATEGORIES, FIELD_LABELS, PLATFORMS, detectPlatform, validUrl, type Platform } from "../options";
+import { parseIngredient, splitLines } from "../parse";
+import { Thumb } from "./thumb";
 import type { LibraryItem } from "../types";
 
 const field = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-brand";
 
-/** Figma "Save New Inspiration". Platform comes from the link's host; title is typed (no server-side link scraping is available). */
+/** Figma "Save New Inspiration" (Recipes / Kids Learning variants, same layout for all categories). Platform comes from the link host; the title is auto-detected from the link (best effort). Ingredients and steps are typed, one per line. */
 export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: { householdId: string; userId: string; existing: LibraryItem[]; onSaved: (i: LibraryItem) => void; onClose: () => void }) {
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform | null>(null);
@@ -19,7 +21,12 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
   const [category, setCategory] = useState<string>(CATEGORIES[0].name);
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
+  const [ingredients, setIngredients] = useState("");
+  const [steps, setSteps] = useState("");
   const [notes, setNotes] = useState("");
+  const [detecting, setDetecting] = useState(false);
+  const [autoTitle, setAutoTitle] = useState<string | null>(null);
+  const typedTitle = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +34,24 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
   const detected = urlOk ? detectPlatform(url) : null;
   const shown = platform ?? detected;
   const valid = urlOk && title.trim().length > 0;
+  const labels = FIELD_LABELS[category] ?? FIELD_LABELS.Recipes;
+
+  // Best-effort title detection. A miss never blocks saving: the title stays typeable.
+  useEffect(() => {
+    if (!urlOk) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      setDetecting(true); setAutoTitle(null);
+      try {
+        const res = await fetch(`/api/link-title?url=${encodeURIComponent(url.trim())}`, { signal: ctrl.signal });
+        const j = (await res.json()) as { title: string | null };
+        setAutoTitle(j.title);
+        if (j.title && !typedTitle.current) setTitle(j.title);
+      } catch { /* aborted or offline: manual title */ }
+      if (!ctrl.signal.aborted) setDetecting(false);
+    }, 600);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [url, urlOk]);
 
   async function paste() {
     try { const t = (await navigator.clipboard.readText()).trim(); if (t) { setUrl(t); setPlatform(null); } } catch { /* clipboard blocked: type it */ }
@@ -45,13 +70,25 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
     const row = { household_id: householdId, title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, created_by: userId };
     const { data, error } = await createClient().from("contents").insert(row).select("id, created_at").single();
     if (error) { setError("Couldn't save to your library. Please try again."); setBusy(false); return; }
+    const ing = splitLines(ingredients).slice(0, 60).map(parseIngredient).map((p, i) => ({ content_id: data.id, position: i, text: p.text, name: p.name.slice(0, 120), quantity: p.quantity, unit: p.unit }));
+    const stp = splitLines(steps).slice(0, 60).map((t, i) => ({ content_id: data.id, position: i, instruction: t.slice(0, 600) }));
+    const [a, b] = await Promise.all([ing.length ? createClient().from("content_ingredients").insert(ing) : null, stp.length ? createClient().from("content_steps").insert(stp) : null]);
+    if (a?.error || b?.error) setError("Saved, but the ingredients or steps couldn't be stored. Open the item to check.");
     onSaved({ id: data.id, title: row.title, sourceUrl: clean, platform: row.platform, category, tags, notes: row.description, createdAt: data.created_at });
   }
 
   return (
     <BottomSheet title="Save New Inspiration" onClose={onClose}>
       <SheetBody>
-        <label htmlFor="lib-url" className="text-[13px] font-bold">Source Link</label>
+        <p className="text-[13px] font-bold">Category</p>
+        <div role="radiogroup" aria-label="Category" className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
+          {CATEGORIES.map((c) => {
+            const on = category === c.name; const Icon = c.icon;
+            return <button key={c.name} role="radio" aria-checked={on} onClick={() => setCategory(c.name)} className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-[13px] font-semibold", on ? "bg-brand text-white" : "bg-sunken text-ink-2")}><Icon className="size-4" aria-hidden />{c.name}</button>;
+          })}
+        </div>
+
+        <label htmlFor="lib-url" className="mt-4 block text-[13px] font-bold">Source Link</label>
         <div className="mt-2 flex items-center gap-2 rounded-lg bg-canvas-alt p-2 pl-3 ring-1 ring-outline/30">
           <Link2 className="size-5 shrink-0 text-ink-2" aria-hidden />
           <input id="lib-url" value={url} inputMode="url" aria-invalid={!!url && !urlOk} onChange={(e) => { setUrl(e.target.value); setPlatform(null); }} placeholder="https://…" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
@@ -66,16 +103,22 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
           ))}
         </div>
 
-        <label htmlFor="lib-title" className="mt-4 block text-[13px] font-bold">Title</label>
-        <input id="lib-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="e.g., Cara Membuat Ayam Goreng Mentega" className={`${field} mt-2`} />
+        {urlOk && (
+          <div aria-live="polite" className="mt-4 flex items-center gap-3 rounded-lg bg-mint/30 p-3 ring-1 ring-brand/15">
+            <Thumb platform={shown} category={category} className="size-14 shrink-0 rounded-md" />
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-bold">{detecting ? "Detecting title…" : autoTitle ?? "Title not detected"}</p>
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2">{autoTitle && <Sparkles className="size-3 text-brand" aria-hidden />}{shown}{autoTitle ? " • Auto-detected" : !detecting ? " • Type the title below" : ""}</p>
+            </div>
+          </div>
+        )}
 
-        <p className="mt-4 text-[13px] font-bold">Category</p>
-        <div role="radiogroup" aria-label="Category" className="mt-2 grid grid-cols-2 gap-2">
-          {CATEGORIES.map((c) => {
-            const on = category === c.name; const Icon = c.icon;
-            return <button key={c.name} role="radio" aria-checked={on} onClick={() => setCategory(c.name)} className={cn("flex h-12 items-center gap-2 rounded-full px-4 text-[13px] font-semibold", on ? "bg-brand text-white" : "bg-sunken text-ink-2")}><Icon className="size-4" aria-hidden />{c.name}</button>;
-          })}
-        </div>
+        <label htmlFor="lib-title" className="mt-4 block text-[13px] font-bold">Judul</label>
+        <input id="lib-title" value={title} maxLength={120} onChange={(e) => { typedTitle.current = true; setTitle(e.target.value); }} placeholder="Judul" className={`${field} mt-2`} />
+        <label htmlFor="lib-ing" className="mt-4 block text-[13px] font-bold">{labels.ingredients} <span className="font-medium text-ink-3">(satu per baris, opsional)</span></label>
+        <textarea id="lib-ing" value={ingredients} maxLength={3000} rows={3} onChange={(e) => setIngredients(e.target.value)} placeholder={`${labels.ingredients}\n2 siung bawang putih`} className={`${field} mt-2 resize-none`} />
+        <label htmlFor="lib-steps" className="mt-4 block text-[13px] font-bold">{labels.steps} <span className="font-medium text-ink-3">(satu per baris, opsional)</span></label>
+        <textarea id="lib-steps" value={steps} maxLength={6000} rows={3} onChange={(e) => setSteps(e.target.value)} placeholder={labels.steps} className={`${field} mt-2 resize-none`} />
 
         <p className="mt-4 text-[13px] font-bold">Tags</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">

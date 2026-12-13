@@ -9,9 +9,10 @@ import { createClient } from "@/lib/supabase/client";
 import { useCopy } from "@/lib/use-copy";
 import { categoryOf } from "../options";
 import type { LibraryItem } from "../types";
+import type { Detail } from "../data";
 import { Thumb } from "./thumb";
 
-export function DetailView({ item, saved, canManage }: { item: LibraryItem; saved: string; canManage: boolean }) {
+export function DetailView({ item, detail, saved, canManage }: { item: LibraryItem; detail: Detail; saved: string; canManage: boolean }) {
   const router = useRouter();
   const { copied, copy } = useCopy();
   const [notes, setNotes] = useState(item.notes ?? "");
@@ -65,6 +66,19 @@ export function DetailView({ item, saved, canManage }: { item: LibraryItem; save
             {item.tags.length > 0 && <ul className="flex flex-wrap gap-2">{item.tags.map((t) => <li key={t} className="rounded-full bg-peach/60 px-3 py-1 text-xs font-semibold text-peach-strong">#{t}</li>)}</ul>}
           </div>
         </section>
+
+        {detail.ingredients.length > 0 && (
+          <section aria-labelledby="ing-h" className="rounded-lg bg-card p-4 shadow-card">
+            <h2 id="ing-h" className="text-[15px] font-bold">{item.category === "Parenting" ? "Prepared" : "Ingredients"}</h2>
+            <ul className="mt-3 flex flex-col gap-2">{detail.ingredients.map((t, i) => <li key={i} className="flex items-start gap-2 rounded-md bg-canvas-alt px-3 py-2.5 text-[13px] leading-5"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" />{t}</li>)}</ul>
+          </section>
+        )}
+        {detail.steps.length > 0 && (
+          <section aria-labelledby="steps-h" className="rounded-lg bg-card p-4 shadow-card">
+            <h2 id="steps-h" className="text-[15px] font-bold">{item.category === "Parenting" ? "Key points" : "Steps"}</h2>
+            <ol className="mt-3 flex flex-col gap-3">{detail.steps.map((t, i) => <li key={i} className="flex items-start gap-3 text-[13px] leading-5"><span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-mint/60 text-xs font-bold text-on-mint">{i + 1}</span><span className="pt-0.5">{t}</span></li>)}</ol>
+          </section>
+        )}
 
         <section aria-labelledby="notes-h" className="rounded-lg bg-card p-4 shadow-card">
           <div className="flex items-center justify-between">

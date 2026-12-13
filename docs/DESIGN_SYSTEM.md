@@ -498,3 +498,8 @@ Fixes:
 - Schedule sheet arrows move one week (Figma arrows imply months); time uses hour/minute selects + AM/PM toggle.
 - Rows without a specific time hide the time (`has_time`); rows the user edits always get a time.
 - Assign opens a sheet (no Figma frame for it); delete asks for confirmation in a sheet.
+
+## Deviations: Save New Inspiration (updated Figma)
+- Figma only shows Recipes and Kids Learning. Home & Cleaning uses "Bahan bahan" / "Langkah"; Parenting uses "Yang disiapkan" / "Poin penting" (our wording).
+- The "AI Summary & Extract Recipe" toggle is omitted: no AI extraction exists yet.
+- Judul/Bahan/Langkah are multi-line textareas (one item per line) instead of single-line inputs.

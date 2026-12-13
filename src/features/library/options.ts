@@ -24,3 +24,11 @@ export function detectPlatform(url: string): Platform {
   return "Website";
 }
 export const categoryOf = (name: string | null) => CATEGORIES.find((c) => c.name === name);
+
+/** Field labels per category (Figma: Recipes "Langkah memasak", Kids Learning "Langkah Belajar"; the other two are our own, see DESIGN_SYSTEM.md). */
+export const FIELD_LABELS: Record<string, { ingredients: string; steps: string }> = {
+  Recipes: { ingredients: "Bahan bahan", steps: "Langkah memasak" },
+  "Kids Learning": { ingredients: "Bahan bahan", steps: "Langkah Belajar" },
+  "Home & Cleaning": { ingredients: "Bahan bahan", steps: "Langkah" },
+  Parenting: { ingredients: "Yang disiapkan", steps: "Poin penting" },
+};
