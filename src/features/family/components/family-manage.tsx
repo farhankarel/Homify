@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { initialOf, type Member, type Role } from "@/features/activity/types";
+import { PushToggle, removePushOnThisDevice } from "./push-toggle";
 import { ASSIGNABLE_ROLES, ROLE_LABEL } from "../roles";
 
 const sheetInput = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 focus-visible:ring-2 focus-visible:ring-brand";
@@ -127,6 +128,7 @@ export function FamilySettings({ householdId, name, isOwner, canManage, members,
 
   async function logout() {
     setBusy(true);
+    await removePushOnThisDevice();
     await createClient().auth.signOut();
     router.replace("/welcome"); router.refresh();
   }
@@ -158,6 +160,7 @@ export function FamilySettings({ householdId, name, isOwner, canManage, members,
         {isOwner && <Row icon={RefreshCw} label="Regenerate Invitation Code" onClick={() => { setError(null); setSheet("regen"); }} />}
         {!isOwner && <Row icon={LogOut} label="Leave Family" danger onClick={() => { setError(null); setSheet("leave"); }} />}
         {isOwner && <li className="flex items-center gap-3 py-3.5 text-xs text-ink-2"><ShieldCheck className="size-5" aria-hidden />You are the family admin and can&apos;t leave.</li>}
+        <PushToggle />
         <Row icon={LogOut} label="Log out" onClick={() => open("logout")} />
         {isOwner && <Row icon={Trash2} label="Delete Family" danger onClick={() => open("delfam")} />}
         <Row icon={UserX} label="Delete My Account" danger onClick={() => open("delacc")} />
