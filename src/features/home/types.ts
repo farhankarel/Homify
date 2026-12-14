@@ -1,4 +1,5 @@
-export type Activity = { id: string; activityId: string; time: string; title: string; assignees: string[]; xp: number; repeat?: string; done: boolean };
+import type { Tone } from "@/components/shared/badge";
+export type Activity = { id: string; activityId: string; time: string | null; title: string; assignees: string[]; xp: number; repeat?: string; repeatTone?: Tone; done: boolean };
 export type Room = { id: string; name: string; category?: string | null; done: number; total: number; tone: "mint" | "periwinkle" | "peach" | "teal" | "lavender" };
 export type Meal = { id: string; time?: string; type: "Breakfast" | "Lunch" | "Dinner" | "Snack"; title: string };
 export type StockLine = { name: string; status: "low" | "out" };

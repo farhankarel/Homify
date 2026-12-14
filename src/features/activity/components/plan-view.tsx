@@ -3,75 +3,82 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, PenLine, Plus, Sparkles, Trash2 } from "lucide-react";
-import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
+import { Info, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SwipeAction, SwipeCard } from "@/components/ui/swipe-card";
-import { Badge } from "@/components/shared/badge";
-import { Avatar } from "@/components/shared/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { roomIcon } from "@/lib/room-icons";
 import { cn } from "@/lib/utils/cn";
+import { DateSwitcher } from "@/features/home/components/date-switcher";
+import { jakartaDay, jakartaTime } from "@/features/home/day";
+import { loadOccurrences, type Occurrence } from "@/features/home/occurrences";
 import { frequencyBadge } from "../recurrence";
 import { seedRoutines } from "../seed";
-import { initialOf, type ActivityRow, type Member, type Room } from "../types";
+import { initialOf, type Member, type Room } from "../types";
+import { AssignSheet } from "./assign-sheet";
+import { DeleteActivitySheet } from "./delete-sheet";
+import { TaskCard } from "./task-card";
 
-type Props = { householdId: string; rooms: Room[]; members: Member[]; activities: ActivityRow[]; canManage: boolean; initialRoomId?: string };
+type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string };
 
-function Time({ iso }: { iso: string }) {
-  const d = new Date(iso);
-  return <time dateTime={iso} suppressHydrationWarning className="text-xs font-medium text-ink-2">{String(d.getHours()).padStart(2, "0")}:{String(d.getMinutes()).padStart(2, "0")}</time>;
-}
-
-export function PlanView({ householdId, rooms, members, activities, canManage, initialRoomId }: Props) {
+/** Activity tab: the routines scheduled on a chosen day, per room — same cards as Home (initials + checklist, swipe for edit/delete). */
+export function PlanView({ householdId, rooms, members, today, initial, totalActivities, canManage, initialRoomId }: Props) {
   const router = useRouter();
-  const [items, setItems] = useState(activities);
+  const [day, setDay] = useState(today);
+  const [occs, setOccs] = useState(initial);
+  const [loaded, setLoaded] = useState<string[]>([today]);
+  const [loading, setLoading] = useState(false);
   const [roomId, setRoomId] = useState(rooms.find((r) => r.id === initialRoomId)?.id ?? rooms[0]?.id);
-  const [assigning, setAssigning] = useState<ActivityRow | null>(null);
-  const [deleting, setDeleting] = useState<ActivityRow | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [assigning, setAssigning] = useState<string | null>(null); // activity id
+  const [deleting, setDeleting] = useState<Occurrence | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const shown = items.filter((a) => a.roomId === roomId);
-  const roomsWithActivities = new Set(items.map((a) => a.roomId).filter(Boolean)).size;
-  const memberName = (id: string | null) => members.find((m) => m.id === id)?.name;
-
-  async function assign(a: ActivityRow, memberId: string | null) {
-    setBusy(true); setError(null);
-    const { error } = await createClient().from("activities").update({ assigned_member_id: memberId }).eq("id", a.id);
-    setBusy(false);
+  async function changeDay(next: string) {
+    setDay(next); setError(null);
+    if (loaded.includes(next)) return;
+    setLoading(true);
+    try {
+      const fresh = await loadOccurrences(createClient(), next, next);
+      setOccs((p) => [...p.filter((o) => jakartaDay(o.dueAt) !== next), ...fresh]);
+      setLoaded((p) => [...p, next]);
+    } catch { setError("Gagal memuat aktivitas untuk tanggal itu."); }
+    setLoading(false);
+  }
+  async function complete(o: Occurrence) {
+    if (o.done) return;
+    setBusyId(o.id); setError(null);
+    const { error } = await createClient().rpc("complete_occurrence", { occ: o.id });
+    setBusyId(null);
+    if (error) { setError(error.code === "42501" ? "Aktivitas ini tidak ditugaskan kepada Anda." : "Gagal menyelesaikan aktivitas. Coba lagi."); return; }
+    setOccs((p) => p.map((x) => (x.id === o.id ? { ...x, done: true } : x)));
+  }
+  async function assign(activityId: string, memberId: string | null) {
+    setBusyId(activityId); setError(null);
+    const { error } = await createClient().from("activities").update({ assigned_member_id: memberId }).eq("id", activityId);
+    setBusyId(null);
     if (error) { setError("Gagal menugaskan. Coba lagi."); return; }
-    setItems((p) => p.map((x) => (x.id === a.id ? { ...x, assignedId: memberId } : x)));
+    setOccs((p) => p.map((x) => (x.activityId === activityId ? { ...x, assignedId: memberId } : x)));
     setAssigning(null);
   }
-  async function remove(a: ActivityRow) {
-    setBusy(true); setError(null);
-    const { error } = await createClient().from("activities").update({ is_active: false }).eq("id", a.id); // soft delete keeps completion/star history
-    setBusy(false);
-    if (error) { setError("Gagal menghapus. Coba lagi."); return; }
-    setItems((p) => p.filter((x) => x.id !== a.id));
-    setDeleting(null);
+  async function remove(activityId: string) {
+    setError(null);
+    const { error } = await createClient().from("activities").update({ is_active: false }).eq("id", activityId); // soft delete keeps completion/star history
+    if (error) { setError("Gagal menghapus. Coba lagi."); return false; }
+    setOccs((p) => p.filter((x) => x.activityId !== activityId));
+    return true;
   }
   async function loadSuggested() {
-    setBusy(true); setError(null);
-    try {
-      await seedRoutines(createClient(), householdId, rooms);
-      router.refresh();
-    } catch { setError("Gagal memuat saran. Coba lagi."); }
-    setBusy(false);
+    setBusyId("seed"); setError(null);
+    try { await seedRoutines(createClient(), householdId, rooms); router.refresh(); } catch { setError("Gagal memuat saran. Coba lagi."); }
+    setBusyId(null);
   }
 
+  const name = (id: string | null) => members.find((m) => m.id === id)?.name;
+  const shown = occs.filter((o) => o.roomId === roomId && jakartaDay(o.dueAt) === day);
+
   return (
-    <main className="px-4 pt-4 pb-6">
-      <h1 className="text-xl leading-7 font-bold tracking-[-0.5px]">{items.length ? "Rutinitas rumah Anda sudah siap!" : "Atur rutinitas rumah Anda"}</h1>
-      <p className="mt-1 text-sm leading-5 text-ink-2">
-        {items.length ? "Kami telah menyiapkan aktivitas penting untuk setiap ruangan. Sesuaikan dengan kebutuhan rumah tangga Anda." : "Belum ada aktivitas. Mulai dari saran kami atau tambahkan sendiri."}
-      </p>
-      {items.length > 0 && (
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-card px-3 py-1.5 text-[11px] font-bold shadow-card">
-          <span aria-hidden className="size-2 rounded-full bg-brand" />{items.length} aktivitas aktif di {roomsWithActivities} ruangan
-        </p>
-      )}
+    <main className="px-4 pt-2 pb-6">
+      <DateSwitcher day={day} today={today} onChange={changeDay} />
 
       {rooms.length > 0 && (
         <div role="tablist" aria-label="Ruangan" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
@@ -87,79 +94,40 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
         </div>
       )}
 
+      {totalActivities > 0 && (
+        <p className="mt-4 flex items-start gap-2 text-[13px] leading-5 text-ink-2"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />Kami telah menyiapkan aktivitas untuk setiap ruangan, klik assign untuk membagi tugas</p>
+      )}
       {error && <p role="alert" className="mt-3 text-xs font-semibold text-danger">{error}</p>}
 
-      {items.length === 0 && canManage && (
+      {totalActivities === 0 && canManage && (
         <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-card p-6 text-center shadow-card">
           <Sparkles className="size-6 text-brand" aria-hidden />
-          <p className="text-sm text-ink-2">Kami bisa membuat rutinitas awal berdasarkan ruangan Anda.</p>
-          <Button disabled={busy || rooms.length === 0} onClick={loadSuggested}>{busy ? "Memuat…" : "Muat saran rutinitas"}</Button>
+          <p className="text-sm text-ink-2">Belum ada aktivitas. Kami bisa membuat rutinitas awal berdasarkan ruangan Anda.</p>
+          <Button disabled={busyId === "seed" || rooms.length === 0} onClick={loadSuggested}>{busyId === "seed" ? "Memuat…" : "Muat saran rutinitas"}</Button>
         </div>
       )}
 
-      <ul className="mt-4 flex flex-col gap-3">
-        {shown.map((a) => {
-          const f = frequencyBadge(a.rule); const who = memberName(a.assignedId);
-          return (
-            <li key={a.id}>
-              <SwipeCard disabled={!canManage} actions={<>
-                <SwipeAction label={`Ubah ${a.title}`} onClick={() => router.push(`/activity-plan/${a.id}`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
-                <SwipeAction label={`Hapus ${a.title}`} tone="danger" onClick={() => setDeleting(a)}><Trash2 className="size-[18px]" aria-hidden /></SwipeAction>
-              </>}>
-                <div className="flex items-center gap-2 p-3.5">
-                  <div className="min-w-0 flex-1">
-                    {canManage ? <Link href={`/activity-plan/${a.id}`} className="text-[15px] leading-5 font-semibold">{a.title}</Link> : <p className="text-[15px] leading-5 font-semibold">{a.title}</p>}
-                    <div className="mt-1.5 flex items-center gap-2"><Badge tone={f.tone}>{f.text}</Badge>{a.hasTime && <Time iso={a.startAt} />}</div>
-                  </div>
-                  {canManage ? (
-                    <button onClick={() => setAssigning(a)} aria-label={who ? `Ditugaskan ke ${who}. Ubah` : `Tugaskan ${a.title}`}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-tint px-3 text-xs font-semibold">
-                      {who ? <><Avatar initials={initialOf(who)} />{who}</> : <><Plus className="size-4" aria-hidden />Tugaskan</>}
-                    </button>
-                  ) : who ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold"><Avatar initials={initialOf(who)} />{who}</span> : null}
-                </div>
-              </SwipeCard>
-            </li>
-          );
-        })}
-        {rooms.length > 0 && shown.length === 0 && items.length > 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Belum ada aktivitas di ruangan ini.</li>}
-      </ul>
+      {loading ? <div aria-busy className="mt-4 h-24 animate-pulse rounded-lg bg-sunken" /> : (
+        <ul className="mt-4 flex flex-col gap-3">
+          {shown.map((o) => {
+            const who = name(o.assignedId); const f = o.rule ? frequencyBadge(o.rule) : null;
+            return (
+              <li key={o.id}>
+                <TaskCard canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
+                  task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: who ? [initialOf(who)] : [] }} />
+              </li>
+            );
+          })}
+          {rooms.length > 0 && shown.length === 0 && totalActivities > 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Belum ada aktivitas di ruangan ini pada tanggal ini.</li>}
+        </ul>
+      )}
 
       {canManage && rooms.length > 0 && (
-        <Link href={`/activity-plan/new?room=${roomId ?? ""}`} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-sunken text-sm font-bold text-ink"><Plus className="size-5 text-brand" aria-hidden />Tambah Aktivitas</Link>
+        <Link href={`/activity-plan/new?room=${roomId ?? ""}`} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-sunken text-sm font-bold text-ink"><Plus className="size-5 text-brand" aria-hidden />Add Activity</Link>
       )}
 
-      {assigning && (
-        <BottomSheet title="Tugaskan ke" onClose={() => setAssigning(null)}>
-          <SheetBody>
-            <ul className="flex flex-col gap-2">
-              {[{ id: null, name: "Belum ditugaskan" } as { id: string | null; name: string }, ...members].map((m) => {
-                const on = assigning.assignedId === m.id;
-                return (
-                  <li key={m.id ?? "none"}>
-                    <button disabled={busy} onClick={() => assign(assigning, m.id)} className={cn("flex w-full items-center gap-3 rounded-lg border p-3 text-left", on ? "border-brand bg-mint/30" : "border-outline/40 bg-canvas-alt")}>
-                      <Avatar size="md" initials={m.id ? initialOf(m.name) : "–"} />
-                      <span className="flex-1 text-sm font-semibold">{m.name}</span>
-                      {on && <Check className="size-5 text-brand" aria-hidden />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </SheetBody>
-        </BottomSheet>
-      )}
-      {deleting && (
-        <BottomSheet title="Hapus aktivitas?" onClose={() => setDeleting(null)}>
-          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” akan dihapus dari rutinitas Anda. Riwayat penyelesaian dan bintang tetap tersimpan.</p></SheetBody>
-          <SheetFooter>
-            <div className="flex gap-3">
-              <Button variant="tonal" size="lg" full onClick={() => setDeleting(null)}>Batal</Button>
-              <Button variant="warning" size="lg" full disabled={busy} onClick={() => remove(deleting)}>{busy ? "Menghapus…" : "Hapus"}</Button>
-            </div>
-          </SheetFooter>
-        </BottomSheet>
-      )}
+      {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentId={occs.find((o) => o.activityId === assigning)?.assignedId ?? null} onPick={(m) => assign(assigning, m)} onClose={() => setAssigning(null)} />}
+      {deleting && <DeleteActivitySheet title={deleting.title} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting.activityId)} />}
     </main>
   );
 }

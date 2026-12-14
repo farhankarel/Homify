@@ -18,8 +18,20 @@ const input = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medi
  * (`user_id` null) but can be assigned routines and earn stars. Owner/adults only (RLS `members_insert`).
  */
 export function AddMember({ householdId }: { householdId: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-card py-3.5 text-sm font-bold text-brand shadow-card">
+        <UserPlus className="size-4" aria-hidden />Add Member (no invite link needed)
+      </button>
+      {open && <AddMemberSheet householdId={householdId} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** The "Add Family Member" sheet on its own, so other screens (e.g. the assign popup) can open it. */
+export function AddMemberSheet({ householdId, onClose, onAdded }: { householdId: string; onClose: () => void; onAdded?: () => void }) {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [role, setRole] = useState<Exclude<Role, "owner">>("child");
   const [dob, setDob] = useState("");
@@ -29,7 +41,6 @@ export function AddMember({ householdId }: { householdId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function reset() { setName(""); setRole("child"); setDob(""); setGender(""); setSchool(""); setNotes(""); setError(null); }
   async function save() {
     setBusy(true); setError(null);
     const child = role === "child";
@@ -39,15 +50,12 @@ export function AddMember({ householdId }: { householdId: string }) {
     });
     setBusy(false);
     if (error) { setError("Couldn't add the member. Please try again."); return; }
-    setOpen(false); router.refresh();
+    router.refresh(); onAdded?.(); onClose();
   }
   return (
     <>
-      <button onClick={() => { reset(); setOpen(true); }} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-card py-3.5 text-sm font-bold text-brand shadow-card">
-        <UserPlus className="size-4" aria-hidden />Add Member (no invite link needed)
-      </button>
-      {open && (
-        <BottomSheet title="Add Family Member" onClose={() => setOpen(false)}>
+      {(
+        <BottomSheet title="Add Family Member" onClose={onClose}>
           <SheetBody>
             <label htmlFor="add-name" className="text-[13px] font-bold">Name</label>
             <input id="add-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} className={`${input} mt-2`} />
