@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, LogOut, PenLine, RefreshCw, ShieldCheck, Trash2, UserCog, type LucideIcon } from "lucide-react";
+import { ChevronRight, LogOut, PenLine, RefreshCw, ShieldCheck, Trash2, UserCog, UserX, type LucideIcon } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/avatar";
@@ -106,7 +106,8 @@ function Row({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; label: 
 /** Figma "Family Settings" list: rename, manage members, new invite code, leave. Each row only appears for roles allowed to use it. */
 export function FamilySettings({ householdId, name, isOwner, canManage, members, myMemberId }: { householdId: string; name: string; isOwner: boolean; canManage: boolean; members: Member[]; myMemberId: string }) {
   const router = useRouter();
-  const [sheet, setSheet] = useState<null | "members" | "regen" | "leave">(null);
+  const [sheet, setSheet] = useState<null | "members" | "regen" | "leave" | "logout" | "delfam" | "delacc">(null);
+  const [confirmName, setConfirmName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,6 +125,30 @@ export function FamilySettings({ householdId, name, isOwner, canManage, members,
     router.push("/setup"); router.refresh();
   }
 
+  async function logout() {
+    setBusy(true);
+    await createClient().auth.signOut();
+    router.replace("/welcome"); router.refresh();
+  }
+  async function deleteFamily() {
+    setBusy(true); setError(null);
+    const { error } = await createClient().from("households").delete().eq("id", householdId);
+    if (error) { setError("Couldn't delete the family. Please try again."); setBusy(false); return; }
+    router.replace("/setup"); router.refresh();
+  }
+  async function deleteAccount() {
+    setBusy(true); setError(null);
+    const supabase = createClient();
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) {
+      setError(error.message.includes("owner_has_members") ? "You own a family that still has other members. Delete the family first (or ask them to leave)." : "Couldn't delete your account. Please try again.");
+      setBusy(false); return;
+    }
+    await supabase.auth.signOut();
+    router.replace("/welcome"); router.refresh();
+  }
+  const open = (s: "logout" | "delfam" | "delacc") => { setError(null); setConfirmName(""); setSheet(s); };
+
   return (
     <section aria-labelledby="fam-settings" className="rounded-lg bg-card px-4 pt-4 pb-1 shadow-card">
       <h2 id="fam-settings" className="text-[15px] font-bold">Family Settings</h2>
@@ -133,12 +158,43 @@ export function FamilySettings({ householdId, name, isOwner, canManage, members,
         {isOwner && <Row icon={RefreshCw} label="Regenerate Invitation Code" onClick={() => { setError(null); setSheet("regen"); }} />}
         {!isOwner && <Row icon={LogOut} label="Leave Family" danger onClick={() => { setError(null); setSheet("leave"); }} />}
         {isOwner && <li className="flex items-center gap-3 py-3.5 text-xs text-ink-2"><ShieldCheck className="size-5" aria-hidden />You are the family admin and can&apos;t leave.</li>}
+        <Row icon={LogOut} label="Log out" onClick={() => open("logout")} />
+        {isOwner && <Row icon={Trash2} label="Delete Family" danger onClick={() => open("delfam")} />}
+        <Row icon={UserX} label="Delete My Account" danger onClick={() => open("delacc")} />
       </ul>
       {sheet === "members" && <ManageMembers members={members} onClose={() => setSheet(null)} />}
       {sheet === "regen" && (
         <BottomSheet title="Regenerate code?" onClose={() => setSheet(null)}>
           <SheetBody><p className="text-sm text-ink-2">The current invitation code stops working immediately. People already in the family are not affected.</p>{error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}</SheetBody>
           <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setSheet(null)}>Cancel</Button><Button size="lg" full disabled={busy} onClick={regenerate}>{busy ? "Creating…" : "Regenerate"}</Button></div></SheetFooter>
+        </BottomSheet>
+      )}
+      {sheet === "logout" && (
+        <BottomSheet title="Log out?" onClose={() => setSheet(null)}>
+          <SheetBody><p className="text-sm text-ink-2">You can sign back in any time with your email and password.</p></SheetBody>
+          <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setSheet(null)}>Cancel</Button><Button size="lg" full disabled={busy} onClick={logout}>{busy ? "Logging out…" : "Log out"}</Button></div></SheetFooter>
+        </BottomSheet>
+      )}
+      {sheet === "delfam" && (
+        <BottomSheet title="Delete family?" onClose={() => setSheet(null)}>
+          <SheetBody>
+            <p className="text-sm text-ink-2">This permanently deletes {name} for everyone: routines, stars, inventory, meal plans and the library. Members keep their accounts but lose access. This can&apos;t be undone.</p>
+            <label htmlFor="del-fam" className="mt-4 block text-[13px] font-bold">Type “{name}” to confirm</label>
+            <input id="del-fam" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} autoComplete="off" className="mt-2 w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 focus-visible:ring-2 focus-visible:ring-brand" />
+            {error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}
+          </SheetBody>
+          <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setSheet(null)}>Cancel</Button><Button variant="warning" size="lg" full disabled={busy || confirmName.trim() !== name.trim()} onClick={deleteFamily}>{busy ? "Deleting…" : "Delete Family"}</Button></div></SheetFooter>
+        </BottomSheet>
+      )}
+      {sheet === "delacc" && (
+        <BottomSheet title="Delete your account?" onClose={() => setSheet(null)}>
+          <SheetBody>
+            <p className="text-sm text-ink-2">Your account, your name and your login are permanently removed. {isOwner ? "Your family is deleted too if no other member has a login; otherwise delete the family first." : "Items you added to the family stay for everyone else."} This can&apos;t be undone.</p>
+            <label htmlFor="del-acc" className="mt-4 block text-[13px] font-bold">Type DELETE to confirm</label>
+            <input id="del-acc" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} autoComplete="off" className="mt-2 w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 focus-visible:ring-2 focus-visible:ring-brand" />
+            {error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}
+          </SheetBody>
+          <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setSheet(null)}>Cancel</Button><Button variant="warning" size="lg" full disabled={busy || confirmName.trim() !== "DELETE"} onClick={deleteAccount}>{busy ? "Deleting…" : "Delete Account"}</Button></div></SheetFooter>
         </BottomSheet>
       )}
       {sheet === "leave" && (

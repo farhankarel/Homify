@@ -8,6 +8,7 @@ import { Screen, ScreenFooter } from "@/components/layout/screen";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-picker";
 import { cn } from "@/lib/utils/cn";
+import { GENDERS, SCHOOLS } from "../data";
 import { TOTAL_STEPS, useOnboarding, type Child } from "../context";
 
 const blank = (id: string): Child => ({ id, name: "", dob: "", age: null, gender: "", school: "", schedule: "" });
@@ -19,8 +20,6 @@ const ageFrom = (iso: string) => {
   return a >= 0 ? a : null;
 };
 const field = "w-full rounded-md bg-canvas px-3.5 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand";
-const GENDERS = ["Girl", "Boy", "Prefer not to say"];
-const SCHOOLS = ["Not in school", "Daycare", "Kindergarten", "Elementary", "Middle School", "High School"];
 
 export function KidsStep() {
   const router = useRouter();

@@ -30,3 +30,6 @@ export const DEMO_RECEIPT_ITEMS = [
   { id: "d3", name: "Sunlight Jeruk Nipis", qty: "1 Pouch", price: "Rp 14.500" },
   { id: "d4", name: "Telur Ayam Negeri", qty: "1 Pack (10)", price: "Rp 28.500" },
 ];
+
+export const GENDERS = ["Girl", "Boy", "Prefer not to say"];
+export const SCHOOLS = ["Not in school", "Daycare", "Kindergarten", "Elementary", "Middle School", "High School"];

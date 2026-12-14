@@ -15,6 +15,7 @@ import { ROLE_LABEL, ROLE_TONE } from "@/features/family/roles";
 import { dailyBars, summarize, weeklyBars } from "@/features/family/stats";
 import { addDays, jakartaDay, relativeDayTime } from "@/features/home/day";
 
+const birthFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
 const joinedFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", month: "long", year: "numeric" });
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -31,6 +32,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getActivityContext();
   const m = ctx.members.find((x) => x.id === id);
   if (!m) notFound();
+  const { data: childRow } = m.role === "child" ? await ctx.supabase.from("household_members").select("birth_date, gender, school_status, school_notes").eq("id", m.id).maybeSingle() : { data: null };
+  const child = m.role === "child" ? { birthDate: (childRow?.birth_date as string | null) ?? null, gender: (childRow?.gender as string | null) ?? null, school: (childRow?.school_status as string | null) ?? null, notes: (childRow?.school_notes as string | null) ?? null } : undefined;
   const f = await getFamilyData(ctx, new Date());
   const mine = f.occ.filter((o) => o.assignedId === m.id);
   const week = summarize(mine, f.week, f.nowMs);
@@ -42,7 +45,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     <main className="px-4 pt-3 pb-6">
       <header className="relative flex h-10 items-center justify-between">
         <div className="flex items-center gap-1"><BackButton fallback="/family" /><h1 className="text-[17px] font-bold tracking-[-0.425px]">Member Progress</h1></div>
-        {ctx.canManage && m.role !== "owner" && <EditProfile memberId={m.id} name={m.name} />}
+        {((ctx.canManage && m.role !== "owner") || m.isMe) && <EditProfile memberId={m.id} name={m.name} isMe={m.isMe} child={m.isMe ? undefined : child} />}
       </header>
 
       <section className="mt-3 flex items-center gap-4 rounded-lg bg-card p-4 shadow-card">
@@ -52,6 +55,18 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-1 flex items-center gap-1 text-xs text-ink-2"><CalendarDays className="size-3.5" aria-hidden />Joined {joinedFmt.format(new Date(m.joinedAt))}</p>
         </div>
       </section>
+
+      {child && (child.birthDate || child.gender || child.school || child.notes) && (
+        <section aria-labelledby="child-h" className="mt-3 rounded-lg bg-card p-4 shadow-card">
+          <h2 id="child-h" className="text-[15px] font-bold">Child Details</h2>
+          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
+            {child.birthDate && <div><dt className="text-[11px] text-ink-2">Date of Birth</dt><dd className="font-semibold">{birthFmt.format(new Date(`${child.birthDate}T00:00:00Z`))}</dd></div>}
+            {child.gender && <div><dt className="text-[11px] text-ink-2">Gender</dt><dd className="font-semibold">{child.gender}</dd></div>}
+            {child.school && <div><dt className="text-[11px] text-ink-2">School Status</dt><dd className="font-semibold">{child.school}</dd></div>}
+            {child.notes && <div className="col-span-2"><dt className="text-[11px] text-ink-2">Schedule &amp; Extracurriculars</dt><dd className="font-semibold">{child.notes}</dd></div>}
+          </dl>
+        </section>
+      )}
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <section className="flex items-center gap-3 rounded-lg bg-card p-4 shadow-card"><span className="inline-flex size-10 items-center justify-center rounded-md bg-peach/60 text-peach-strong"><Star className="size-5 fill-current" aria-hidden /></span><div><p className="text-[11px] text-ink-2">Total Stars</p><p className="text-xl font-bold">{f.stars[m.id] ?? 0} ★</p></div></section>
