@@ -39,16 +39,18 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
     setLoading(false);
   }
 
+  /** Check or uncheck. Completing awards the stars once; unchecking takes that award back (uncomplete_occurrence). */
   async function complete(id: string) {
     const o = occs.find((x) => x.id === id);
-    if (!o || o.done) return;
+    if (!o) return;
+    const undo = o.done;
     setBusyId(id); setError(null);
-    const { data, error } = await createClient().rpc("complete_occurrence", { occ: id });
+    const { data, error } = await createClient().rpc(undo ? "uncomplete_occurrence" : "complete_occurrence", { occ: id });
     setBusyId(null);
-    if (error) { setError(error.code === "42501" ? "This activity isn't assigned to you." : "Couldn't complete the activity. Please try again."); return; }
-    setOccs((p) => p.map((x) => (x.id === id ? { ...x, done: true } : x)));
+    if (error) { setError(error.code === "42501" ? "This activity isn't assigned to you." : "Couldn't update the activity. Please try again."); return; }
+    setOccs((p) => p.map((x) => (x.id === id ? { ...x, done: !undo } : x)));
     const award = Number(data) || 0;
-    if (award > 0) { const to = o.assignedId ?? myMemberId; setStars((p) => ({ ...p, [to]: (p[to] ?? 0) + award })); }
+    if (award > 0) { const to = o.assignedId ?? myMemberId; setStars((p) => ({ ...p, [to]: Math.max(0, (p[to] ?? 0) + (undo ? -award : award)) })); }
   }
 
   async function removeActivity(activityId: string) {

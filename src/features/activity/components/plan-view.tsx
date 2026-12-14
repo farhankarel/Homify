@@ -45,12 +45,11 @@ export function PlanView({ householdId, rooms, members, today, initial, totalAct
     setLoading(false);
   }
   async function complete(o: Occurrence) {
-    if (o.done) return;
     setBusyId(o.id); setError(null);
-    const { error } = await createClient().rpc("complete_occurrence", { occ: o.id });
+    const { error } = await createClient().rpc(o.done ? "uncomplete_occurrence" : "complete_occurrence", { occ: o.id });
     setBusyId(null);
-    if (error) { setError(error.code === "42501" ? "Aktivitas ini tidak ditugaskan kepada Anda." : "Gagal menyelesaikan aktivitas. Coba lagi."); return; }
-    setOccs((p) => p.map((x) => (x.id === o.id ? { ...x, done: true } : x)));
+    if (error) { setError(error.code === "42501" ? "Aktivitas ini tidak ditugaskan kepada Anda." : "Gagal memperbarui aktivitas. Coba lagi."); return; }
+    setOccs((p) => p.map((x) => (x.id === o.id ? { ...x, done: !o.done } : x)));
   }
   async function assign(activityId: string, memberId: string | null) {
     setBusyId(activityId); setError(null);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, PenLine, Plus, Star, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/shared/avatar";
@@ -22,7 +23,9 @@ export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelet
     </>}>
       <div className="flex items-center gap-3 px-4 py-3.5">
         <div className="min-w-0 flex-1">
-          <p className={cn("text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</p>
+          {canManage
+            ? <Link href={`/activity-plan/${a.activityId}`} className={cn("block text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</Link>
+            : <p className={cn("text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {a.time && <Badge tone="periwinkle" className="bg-sunken px-2.5 py-1 text-[11px] leading-3 font-semibold text-ink">{a.time}</Badge>}
             {a.repeat && <Badge tone={a.repeatTone ?? "mint"} className="px-2.5 py-1 text-[11px] leading-3 font-semibold">{a.repeat}</Badge>}
@@ -36,7 +39,7 @@ export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelet
             {canManage ? (
               <button onClick={onAssign} aria-label={`Ditugaskan ke ${a.assignees.join(", ")}. Ubah`} className="flex shrink-0 -space-x-1">{a.assignees.map((n) => <Avatar key={n} initials={n} />)}</button>
             ) : <span className="flex shrink-0 -space-x-1">{a.assignees.map((n) => <Avatar key={n} initials={n} />)}</span>}
-            <button role="checkbox" aria-checked={a.done} aria-label={`${a.title} — ${a.done ? "selesai" : "belum selesai"}`} disabled={a.done || busy} onClick={onToggle}
+            <button role="checkbox" aria-checked={a.done} aria-label={`${a.title} — ${a.done ? "selesai, ketuk untuk batalkan" : "belum selesai"}`} disabled={busy} onClick={onToggle}
               className={cn("relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-white before:absolute before:-inset-2.5 before:content-['']", a.done ? "bg-brand-accent" : "bg-tint", busy && "opacity-50")}>
               {a.done && <Check className="size-4" strokeWidth={3} aria-hidden />}
             </button>
