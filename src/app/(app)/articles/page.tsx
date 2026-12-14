@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { getActivityContext } from "@/features/activity/data";
 import { LibraryView } from "@/features/library/components/library-view";
-import { listLibrary } from "@/features/library/data";
+import { listFolders, listLibrary } from "@/features/library/data";
 import { jakartaDay } from "@/features/home/day";
 
 export default function Page({ searchParams }: { searchParams: Promise<{ add?: string }> }) {
@@ -17,6 +17,6 @@ async function Content({ searchParams }: { searchParams: Promise<{ add?: string 
   const { add } = await searchParams;
   await connection(); // "Saved today / yesterday" labels depend on the current day
   const ctx = await getActivityContext();
-  const items = await listLibrary(ctx);
-  return <LibraryView householdId={ctx.householdId} userId={ctx.userId} initial={items} today={jakartaDay(new Date())} canManage={ctx.canManage} openNew={add === "1"} />;
+  const [items, folders] = await Promise.all([listLibrary(ctx), listFolders(ctx)]);
+  return <LibraryView householdId={ctx.householdId} userId={ctx.userId} initial={items} folders={folders} today={jakartaDay(new Date())} canManage={ctx.canManage} openNew={add === "1"} />;
 }

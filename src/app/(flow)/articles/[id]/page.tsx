@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getActivityContext } from "@/features/activity/data";
 import { DetailView } from "@/features/library/components/detail-view";
 import { savedLabel } from "@/features/library/format";
-import { getLibraryDetail, getLibraryItem } from "@/features/library/data";
+import { getLibraryDetail, getLibraryItem, listFolders } from "@/features/library/data";
 import { jakartaDay } from "@/features/home/day";
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -18,6 +18,6 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getActivityContext();
   const item = await getLibraryItem(ctx, id);
   if (!item) notFound();
-  const detail = await getLibraryDetail(ctx, id);
-  return <DetailView item={item} detail={detail} saved={savedLabel(item.createdAt, jakartaDay(new Date()))} canManage={ctx.canManage} householdId={ctx.householdId} today={jakartaDay(new Date())} />;
+  const [detail, folders] = await Promise.all([getLibraryDetail(ctx, id), listFolders(ctx)]);
+  return <DetailView item={item} detail={detail} folders={folders} saved={savedLabel(item.createdAt, jakartaDay(new Date()))} canManage={ctx.canManage} householdId={ctx.householdId} userId={ctx.userId} today={jakartaDay(new Date())} />;
 }

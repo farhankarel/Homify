@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, ChevronRight, Package, Star, X } from "lucide-react";
+import { BookOpen, ChevronRight, Package, Plus, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/avatar";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,7 @@ import { initialOf, type ActivityLink, type InventoryOption, type LibraryOption,
 import { ScheduleSheet, formatWhen, repeatLabel } from "./schedule-sheet";
 import { InventorySheet } from "./inventory-sheet";
 import { LinkSheet } from "./link-sheet";
+import { RoomSheet } from "./room-sheet";
 
 export type FormInitial = {
   id?: string; title: string; note: string; roomId: string | null; startISO: string; rule: string | null;
@@ -26,8 +27,9 @@ type Props = {
 const field = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium placeholder:text-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-brand";
 const rowBtn = "flex w-full items-center gap-3 rounded-md bg-canvas-alt px-4 py-3.5 text-left text-[13px] font-medium";
 
-export function ActivityForm({ mode, householdId, userId, rooms, members, inventory, library, initial }: Props) {
+export function ActivityForm({ mode, householdId, userId, rooms: initialRooms, members, inventory, library, initial }: Props) {
   const router = useRouter();
+  const [rooms, setRooms] = useState(initialRooms);
   const [title, setTitle] = useState(initial.title);
   const [note, setNote] = useState(initial.note);
   const [roomId, setRoomId] = useState(initial.roomId);
@@ -36,7 +38,7 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
   const [assignedId, setAssignedId] = useState(initial.assignedId);
   const [invIds, setInvIds] = useState(initial.inventoryIds);
   const [link, setLink] = useState(initial.link);
-  const [sheet, setSheet] = useState<null | "schedule" | "inventory" | "link">(null);
+  const [sheet, setSheet] = useState<null | "schedule" | "inventory" | "link" | "room">(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,6 +100,7 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
           </button>
         );
       })}
+      <button type="button" onClick={() => setSheet("room")} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-brand/50 px-4 text-[13px] font-bold text-brand"><Plus className="size-4" aria-hidden />Ruangan baru</button>
     </div>
   );
   const nameField = <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Aktivitas" placeholder="Nama aktivitas" className={edit ? cn(field, "font-semibold") : field} />;
@@ -160,6 +163,7 @@ export function ActivityForm({ mode, householdId, userId, rooms, members, invent
 
       {sheet === "schedule" && <ScheduleSheet start={start} rule={rule} onClose={() => setSheet(null)} onApply={(s, r) => { setStart(s); setRule(r); setSheet(null); }} />}
       {sheet === "inventory" && <InventorySheet options={inventory} selected={invIds} onClose={() => setSheet(null)} onApply={(ids) => { setInvIds(ids); setSheet(null); }} />}
+      {sheet === "room" && <RoomSheet householdId={householdId} rooms={rooms} onClose={() => setSheet(null)} onCreated={(r) => { setRooms((p) => [...p, r]); setRoomId(r.id); setSheet(null); }} />}
       {sheet === "link" && <LinkSheet library={library} value={link} onClose={() => setSheet(null)} onApply={(v) => { setLink(v); setSheet(null); }} />}
     </div>
   );

@@ -14,7 +14,7 @@ import type { LibraryItem } from "../types";
 const field = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-brand";
 
 /** Figma "Save New Inspiration" (Recipes / Kids Learning variants, same layout for all categories). Platform comes from the link host; the title is auto-detected from the link (best effort). Ingredients and steps are typed, one per line. */
-export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: { householdId: string; userId: string; existing: LibraryItem[]; onSaved: (i: LibraryItem) => void; onClose: () => void }) {
+export function SaveSheet({ householdId, userId, folderId = null, existing, onSaved, onClose }: { householdId: string; userId: string; folderId?: string | null; existing: LibraryItem[]; onSaved: (i: LibraryItem) => void; onClose: () => void }) {
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [title, setTitle] = useState("");
@@ -68,14 +68,14 @@ export function SaveSheet({ householdId, userId, existing, onSaved, onClose }: {
     const clean = url.trim();
     if (existing.some((i) => i.sourceUrl === clean)) { setError("This link is already in your library."); return; }
     setBusy(true); setError(null);
-    const row = { household_id: householdId, title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, servings, created_by: userId };
+    const row = { household_id: householdId, title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, servings, folder_id: folderId, created_by: userId };
     const { data, error } = await createClient().from("contents").insert(row).select("id, created_at").single();
     if (error) { setError("Couldn't save to your library. Please try again."); setBusy(false); return; }
     const ing = splitLines(ingredients).slice(0, 60).map(parseIngredient).map((p, i) => ({ content_id: data.id, position: i, text: p.text, name: p.name.slice(0, 120), quantity: p.quantity, unit: p.unit }));
     const stp = splitLines(steps).slice(0, 60).map((t, i) => ({ content_id: data.id, position: i, instruction: t.slice(0, 600) }));
     const [a, b] = await Promise.all([ing.length ? createClient().from("content_ingredients").insert(ing) : null, stp.length ? createClient().from("content_steps").insert(stp) : null]);
     if (a?.error || b?.error) setError("Saved, but the ingredients or steps couldn't be stored. Open the item to check.");
-    onSaved({ id: data.id, title: row.title, sourceUrl: clean, platform: row.platform, category, tags, notes: row.description, servings, createdAt: data.created_at });
+    onSaved({ id: data.id, title: row.title, sourceUrl: clean, platform: row.platform, category, tags, notes: row.description, servings, folderId, createdAt: data.created_at });
   }
 
   return (

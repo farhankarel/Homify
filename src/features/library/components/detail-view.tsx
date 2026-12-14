@@ -2,19 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, MoreVertical, PenLine, Share2, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Folder as FolderIcon, MoreVertical, PenLine, Share2, Users } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { useCopy } from "@/lib/use-copy";
 import { categoryOf } from "../options";
-import type { LibraryItem } from "../types";
+import type { Folder, LibraryItem } from "../types";
+import { FolderSheet } from "./folder-sheet";
 import type { Detail } from "../data";
 import { AddMealSheet } from "@/features/meal/components/add-sheet";
 import type { RecipeOption } from "@/features/meal/types";
 import { Thumb } from "./thumb";
 
-export function DetailView({ item, detail, saved, canManage, householdId, today }: { item: LibraryItem; detail: Detail; saved: string; canManage: boolean; householdId: string; today: string }) {
+export function DetailView({ item, detail, folders: initialFolders, saved, canManage, householdId, userId, today }: { item: LibraryItem; detail: Detail; folders: Folder[]; userId: string; saved: string; canManage: boolean; householdId: string; today: string }) {
   const router = useRouter();
   const { copied, copy } = useCopy();
   const [notes, setNotes] = useState(item.notes ?? "");
@@ -22,6 +23,10 @@ export function DetailView({ item, detail, saved, canManage, householdId, today 
   const [draft, setDraft] = useState(notes);
   const [menu, setMenu] = useState(false);
   const [planning, setPlanning] = useState(false);
+  const [folders, setFolders] = useState(initialFolders);
+  const [folderId, setFolderId] = useState(item.folderId);
+  const [moving, setMoving] = useState(false);
+  const folder = folders.find((f) => f.id === folderId);
   const recipe: RecipeOption = { id: item.id, title: item.title, servings: item.servings, ingredients: detail.ingredients };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +72,7 @@ export function DetailView({ item, detail, saved, canManage, householdId, today 
             <h2 className="text-xl leading-7 font-bold tracking-[-0.5px]">{item.title}</h2>
             <p className="text-xs text-ink-2">{saved}</p>
             {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-sunken px-4 text-xs font-bold">Open Original Link<ArrowUpRight className="size-3.5" aria-hidden /></a>}
+            {canManage || folder ? <button disabled={!canManage} onClick={() => setMoving(true)} className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-mint/40 px-4 text-xs font-bold text-on-mint"><FolderIcon className="size-3.5" aria-hidden />{folder ? folder.name : "Pindahkan ke folder"}</button> : null}
             {item.tags.length > 0 && <ul className="flex flex-wrap gap-2">{item.tags.map((t) => <li key={t} className="rounded-full bg-peach/60 px-3 py-1 text-xs font-semibold text-peach-strong">#{t}</li>)}</ul>}
           </div>
         </section>
@@ -107,6 +113,7 @@ export function DetailView({ item, detail, saved, canManage, householdId, today 
         </div>
       )}
 
+      {moving && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={{ id: item.id, folderId }} onClose={() => setMoving(false)} onCreated={(f) => setFolders((p) => [...p, f])} onMoved={setFolderId} />}
       {planning && <AddMealSheet householdId={householdId} day={today} mode="library" recipes={[recipe]} recipe={recipe} onClose={() => setPlanning(false)} onSaved={(d) => router.push(`/meal-plan?d=${d}`)} />}
       {menu && (
         <BottomSheet title="Options" onClose={() => setMenu(false)}>
