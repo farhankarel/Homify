@@ -1,4 +1,4 @@
-export type Activity = { id: string; time: string; title: string; assignees: string[]; xp: number; repeat?: string; done: boolean };
+export type Activity = { id: string; activityId: string; time: string; title: string; assignees: string[]; xp: number; repeat?: string; done: boolean };
 export type Room = { id: string; name: string; category?: string | null; done: number; total: number; tone: "mint" | "periwinkle" | "peach" | "teal" | "lavender" };
 export type Meal = { id: string; time?: string; type: "Breakfast" | "Lunch" | "Dinner" | "Snack"; title: string };
 export type StockLine = { name: string; status: "low" | "out" };

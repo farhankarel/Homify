@@ -53,7 +53,7 @@ async function HomeContent() {
         </div>
         <div className="flex flex-col gap-6">
           <HomeLive today={live.today} weekFrom={live.weekFrom} weekTo={live.weekTo} members={ctx.members} rooms={ctx.rooms} myMemberId={ctx.myMemberId}
-            initial={live.initial} stars={live.stars} goal={live.goal} />
+            initial={live.initial} stars={live.stars} goal={live.goal} canManage={ctx.canManage} />
           <MealPreview meals={extras.meals} />
           <InventorySummary inventory={extras.inventory} />
           <ArticlePreview articles={extras.articles} />

@@ -2,12 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, dayStartISO } from "./day";
 
 export type Occurrence = {
-  id: string; dueAt: string; done: boolean; assignedId: string | null; title: string; reward: number;
+  id: string; activityId: string; dueAt: string; done: boolean; assignedId: string | null; title: string; reward: number;
   rule: string | null; hasTime: boolean; roomId: string | null;
 };
 
 type Raw = {
-  id: string; due_at: string; status: string; assigned_member_id: string | null;
+  id: string; activity_id: string; due_at: string; status: string; assigned_member_id: string | null;
   activities: { title: string; reward_stars: number; recurrence_rule: string | null; has_time: boolean; assigned_member_id: string | null; room_id: string | null };
 };
 
@@ -16,11 +16,11 @@ export async function loadOccurrences(supabase: SupabaseClient, from: string, to
   const ensured = await supabase.rpc("ensure_occurrences", { p_from: from, p_to: to });
   if (ensured.error) throw new Error(ensured.error.message);
   const { data, error } = await supabase.from("activity_occurrences")
-    .select("id, due_at, status, assigned_member_id, activities!inner(title, reward_stars, recurrence_rule, has_time, assigned_member_id, room_id)")
+    .select("id, activity_id, due_at, status, assigned_member_id, activities!inner(title, reward_stars, recurrence_rule, has_time, assigned_member_id, room_id)")
     .eq("activities.is_active", true).gte("due_at", dayStartISO(from)).lt("due_at", dayStartISO(addDays(to, 1))).order("due_at");
   if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as Raw[]).map((o) => ({
-    id: o.id, dueAt: o.due_at, done: o.status === "completed", assignedId: o.assigned_member_id ?? o.activities.assigned_member_id,
+    id: o.id, activityId: o.activity_id, dueAt: o.due_at, done: o.status === "completed", assignedId: o.assigned_member_id ?? o.activities.assigned_member_id,
     title: o.activities.title, reward: o.activities.reward_stars, rule: o.activities.recurrence_rule, hasTime: o.activities.has_time, roomId: o.activities.room_id,
   }));
 }

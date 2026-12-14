@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, PenLine, Plus, Sparkles, Trash2 } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { SwipeAction, SwipeCard } from "@/components/ui/swipe-card";
 import { Badge } from "@/components/shared/badge";
 import { Avatar } from "@/components/shared/avatar";
 import { createClient } from "@/lib/supabase/client";
@@ -100,20 +101,24 @@ export function PlanView({ householdId, rooms, members, activities, canManage, i
         {shown.map((a) => {
           const f = frequencyBadge(a.rule); const who = memberName(a.assignedId);
           return (
-            <li key={a.id} className="flex items-center gap-2 rounded-lg bg-card p-3.5 shadow-card">
-              <div className="min-w-0 flex-1">
-                {canManage ? <Link href={`/activity-plan/${a.id}`} className="text-[15px] leading-5 font-semibold">{a.title}</Link> : <p className="text-[15px] leading-5 font-semibold">{a.title}</p>}
-                <div className="mt-1.5 flex items-center gap-2"><Badge tone={f.tone}>{f.text}</Badge>{a.hasTime && <Time iso={a.startAt} />}</div>
-              </div>
-              {canManage ? (
-                <>
-                  <button onClick={() => setAssigning(a)} aria-label={who ? `Ditugaskan ke ${who}. Ubah` : `Tugaskan ${a.title}`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-tint px-3 text-xs font-semibold">
-                    {who ? <><Avatar initials={initialOf(who)} />{who}</> : <><Plus className="size-4" aria-hidden />Tugaskan</>}
-                  </button>
-                  <button onClick={() => setDeleting(a)} aria-label={`Hapus ${a.title}`} className="inline-flex size-9 items-center justify-center rounded-full"><Trash2 className="size-[18px]" aria-hidden /></button>
-                </>
-              ) : who ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold"><Avatar initials={initialOf(who)} />{who}</span> : null}
+            <li key={a.id}>
+              <SwipeCard disabled={!canManage} actions={<>
+                <SwipeAction label={`Ubah ${a.title}`} onClick={() => router.push(`/activity-plan/${a.id}`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
+                <SwipeAction label={`Hapus ${a.title}`} tone="danger" onClick={() => setDeleting(a)}><Trash2 className="size-[18px]" aria-hidden /></SwipeAction>
+              </>}>
+                <div className="flex items-center gap-2 p-3.5">
+                  <div className="min-w-0 flex-1">
+                    {canManage ? <Link href={`/activity-plan/${a.id}`} className="text-[15px] leading-5 font-semibold">{a.title}</Link> : <p className="text-[15px] leading-5 font-semibold">{a.title}</p>}
+                    <div className="mt-1.5 flex items-center gap-2"><Badge tone={f.tone}>{f.text}</Badge>{a.hasTime && <Time iso={a.startAt} />}</div>
+                  </div>
+                  {canManage ? (
+                    <button onClick={() => setAssigning(a)} aria-label={who ? `Ditugaskan ke ${who}. Ubah` : `Tugaskan ${a.title}`}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-tint px-3 text-xs font-semibold">
+                      {who ? <><Avatar initials={initialOf(who)} />{who}</> : <><Plus className="size-4" aria-hidden />Tugaskan</>}
+                    </button>
+                  ) : who ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold"><Avatar initials={initialOf(who)} />{who}</span> : null}
+                </div>
+              </SwipeCard>
             </li>
           );
         })}

@@ -1,7 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Check, ListChecks, Plus, Star } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Check, ListChecks, PenLine, Plus, Star, Trash2 } from "lucide-react";
+import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
+import { SwipeAction, SwipeCard } from "@/components/ui/swipe-card";
 import { Avatar } from "@/components/shared/avatar";
 import { Badge, XpChip } from "@/components/shared/badge";
 import { SectionHeader } from "@/components/shared/section-header";
@@ -10,7 +15,10 @@ import { EmptyCard } from "./empty-card";
 import type { Activity } from "../types";
 
 /** Real data: checking a task calls complete_occurrence (one star award per occurrence; can't be undone). */
-export function TodayActivities({ target, items, onComplete, busyId, error, loading }: { target: React.ReactNode; items: Activity[]; onComplete: (id: string) => void; busyId: string | null; error: string | null; loading: boolean }) {
+export function TodayActivities({ target, items, onComplete, busyId, error, loading, canManage, onDelete }: { target: React.ReactNode; items: Activity[]; onComplete: (id: string) => void; busyId: string | null; error: string | null; loading: boolean; canManage: boolean; onDelete: (activityId: string) => Promise<boolean> }) {
+  const router = useRouter();
+  const [deleting, setDeleting] = useState<Activity | null>(null);
+  const [busy, setBusy] = useState(false);
 
   return (
     <section aria-labelledby="today-h" className="flex flex-col gap-3">
@@ -22,7 +30,12 @@ export function TodayActivities({ target, items, onComplete, busyId, error, load
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 rounded-lg bg-card px-4 py-3.5 shadow-card">
+            <li key={a.id}>
+             <SwipeCard disabled={!canManage} actions={<>
+               <SwipeAction label={`Ubah ${a.title}`} onClick={() => router.push(`/activity-plan/${a.activityId}`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
+               <SwipeAction label={`Hapus ${a.title}`} tone="danger" onClick={() => setDeleting(a)}><Trash2 className="size-[18px]" aria-hidden /></SwipeAction>
+             </>}>
+              <div className="flex items-center gap-3 px-4 py-3.5">
               <div className="min-w-0 flex-1">
                 <p className={cn("text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</p>
                 <div className="mt-2 flex items-center gap-2">
@@ -42,9 +55,22 @@ export function TodayActivities({ target, items, onComplete, busyId, error, load
                   </button>
                 </>
               )}
+              </div>
+             </SwipeCard>
             </li>
           ))}
         </ul>
+      )}
+      {deleting && (
+        <BottomSheet title="Hapus aktivitas?" onClose={() => setDeleting(null)}>
+          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” akan dihapus dari rutinitas Anda (semua hari). Riwayat penyelesaian dan bintang tetap tersimpan.</p></SheetBody>
+          <SheetFooter>
+            <div className="flex gap-3">
+              <Button variant="tonal" size="lg" full onClick={() => setDeleting(null)}>Batal</Button>
+              <Button variant="warning" size="lg" full disabled={busy} onClick={async () => { setBusy(true); const ok = await onDelete(deleting.activityId); setBusy(false); if (ok) setDeleting(null); }}>{busy ? "Menghapus…" : "Hapus"}</Button>
+            </div>
+          </SheetFooter>
+        </BottomSheet>
       )}
     </section>
   );

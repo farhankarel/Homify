@@ -13,10 +13,10 @@ import { TodayActivities } from "./today-activities";
 import { RoomGrid } from "./room-grid";
 
 const TONES: Room["tone"][] = ["mint", "periwinkle", "peach", "teal", "lavender"];
-type Props = { today: string; weekFrom: string; weekTo: string; members: Member[]; rooms: DbRoom[]; myMemberId: string; initial: Occurrence[]; stars: Record<string, number>; goal: number };
+type Props = { today: string; weekFrom: string; weekTo: string; members: Member[]; rooms: DbRoom[]; myMemberId: string; initial: Occurrence[]; stars: Record<string, number>; goal: number; canManage: boolean };
 
 /** Weekly target, day switcher, the day's activities and room progress — all from the household's real routines. */
-export function HomeLive({ today, weekFrom, weekTo, members, rooms, myMemberId, initial, stars: initialStars, goal }: Props) {
+export function HomeLive({ today, weekFrom, weekTo, members, rooms, myMemberId, initial, stars: initialStars, goal, canManage }: Props) {
   const [day, setDay] = useState(today);
   const [occs, setOccs] = useState(initial);
   const [loaded, setLoaded] = useState<string[]>(() => Array.from({ length: 7 }, (_, i) => addDays(weekFrom, i)));
@@ -49,10 +49,18 @@ export function HomeLive({ today, weekFrom, weekTo, members, rooms, myMemberId, 
     if (award > 0) { const to = o.assignedId ?? myMemberId; setStars((p) => ({ ...p, [to]: (p[to] ?? 0) + award })); }
   }
 
+  async function removeActivity(activityId: string) {
+    setError(null);
+    const { error } = await createClient().from("activities").update({ is_active: false }).eq("id", activityId); // soft delete keeps star history
+    if (error) { setError("Couldn't delete the activity. Please try again."); return false; }
+    setOccs((p) => p.filter((o) => o.activityId !== activityId));
+    return true;
+  }
+
   const name = (id: string | null) => members.find((m) => m.id === id)?.name;
   const dayItems = occs.filter((o) => jakartaDay(o.dueAt) === day);
   const activities: Activity[] = dayItems.map((o) => ({
-    id: o.id, time: o.hasTime ? jakartaTime(o.dueAt) : "—", title: o.title, xp: o.reward, done: o.done,
+    id: o.id, activityId: o.activityId, time: o.hasTime ? jakartaTime(o.dueAt) : "—", title: o.title, xp: o.reward, done: o.done,
     assignees: o.assignedId && name(o.assignedId) ? [initialOf(name(o.assignedId)!)] : [], repeat: o.rule ? frequencyBadge(o.rule).text : undefined,
   }));
   const roomStats: Room[] = rooms.map((r, i) => {
@@ -65,7 +73,7 @@ export function HomeLive({ today, weekFrom, weekTo, members, rooms, myMemberId, 
   return (
     <>
       <DateSwitcher day={day} today={today} onChange={changeDay} />
-      <TodayActivities target={<WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />} items={activities} onComplete={complete} busyId={busyId} error={error} loading={loading} />
+      <TodayActivities target={<WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />} items={activities} onComplete={complete} busyId={busyId} canManage={canManage} onDelete={removeActivity} error={error} loading={loading} />
       <RoomGrid rooms={roomStats} />
     </>
   );
