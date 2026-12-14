@@ -9,13 +9,14 @@ import { createClient } from "@/lib/supabase/client";
 import { roomIcon } from "@/lib/room-icons";
 import { cn } from "@/lib/utils/cn";
 import { DateSwitcher } from "@/features/home/components/date-switcher";
-import { jakartaDay, jakartaTime } from "@/features/home/day";
+import { addDays, jakartaDay, jakartaTime, shortDayLabel, viewRange, weekdayLabel, type CalendarView } from "@/features/home/day";
 import { loadOccurrences, type Occurrence } from "@/features/home/occurrences";
 import { frequencyBadge } from "../recurrence";
 import { seedRoutines } from "../seed";
 import { initialOf, type Member, type Room } from "../types";
 import { AssignSheet } from "./assign-sheet";
 import { DeleteActivitySheet } from "./delete-sheet";
+import { MonthOverview } from "./month-overview";
 import { TaskCard } from "./task-card";
 
 type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string };
@@ -27,21 +28,25 @@ export function PlanView({ householdId, rooms, members, today, initial, totalAct
   const [occs, setOccs] = useState(initial);
   const [loaded, setLoaded] = useState<string[]>([today]);
   const [loading, setLoading] = useState(false);
+  const [view, setView] = useState<CalendarView>("day");
   const [roomId, setRoomId] = useState(rooms.find((r) => r.id === initialRoomId)?.id ?? rooms[0]?.id);
   const [assigning, setAssigning] = useState<string | null>(null); // activity id
   const [deleting, setDeleting] = useState<Occurrence | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function changeDay(next: string) {
-    setDay(next); setError(null);
-    if (loaded.includes(next)) return;
+  /** Moves to `next` day / `nextView`, loading (and materialising) any days of that range we don't have yet. */
+  async function go(next: string, nextView: CalendarView = view) {
+    setDay(next); setView(nextView); setError(null);
+    const { from, to } = viewRange(nextView, next);
+    const days: string[] = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+    if (days.every((d) => loaded.includes(d))) return;
     setLoading(true);
     try {
-      const fresh = await loadOccurrences(createClient(), next, next);
-      setOccs((p) => [...p.filter((o) => jakartaDay(o.dueAt) !== next), ...fresh]);
-      setLoaded((p) => [...p, next]);
-    } catch { setError("Gagal memuat aktivitas untuk tanggal itu."); }
+      const fresh = await loadOccurrences(createClient(), from, to);
+      setOccs((p) => [...p.filter((o) => { const d = jakartaDay(o.dueAt); return d < from || d > to; }), ...fresh]);
+      setLoaded((p) => [...new Set([...p, ...days])]);
+    } catch { setError("Gagal memuat aktivitas untuk periode itu."); }
     setLoading(false);
   }
   async function complete(o: Occurrence) {
@@ -73,11 +78,28 @@ export function PlanView({ householdId, rooms, members, today, initial, totalAct
   }
 
   const name = (id: string | null) => members.find((m) => m.id === id)?.name;
-  const shown = occs.filter((o) => o.roomId === roomId && jakartaDay(o.dueAt) === day);
+  const inRoom = occs.filter((o) => o.roomId === roomId);
+  const range = viewRange(view, day);
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
+  const counts: Record<string, { done: number; total: number }> = {};
+  for (const o of inRoom) { const d = jakartaDay(o.dueAt); const c = (counts[d] ??= { done: 0, total: 0 }); c.total++; if (o.done) c.done++; }
+  const shown = inRoom.filter((o) => jakartaDay(o.dueAt) === day);
+  const card = (o: Occurrence) => {
+    const who = name(o.assignedId); const f = o.rule ? frequencyBadge(o.rule) : null;
+    return (
+      <TaskCard canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
+        task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: who ? [initialOf(who)] : [] }} />
+    );
+  };
 
   return (
     <main className="px-4 pt-2 pb-6">
-      <DateSwitcher day={day} today={today} onChange={changeDay} />
+      <DateSwitcher day={day} today={today} view={view} onChange={(d) => go(d)} />
+      <div role="tablist" aria-label="Tampilan kalender" className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-sunken p-1">
+        {([["day", "Hari"], ["week", "Minggu"], ["month", "Bulan"]] as const).map(([v, label]) => (
+          <button key={v} role="tab" aria-selected={view === v} onClick={() => go(day, v)} className={cn("h-9 rounded-full text-[13px] font-bold transition", view === v ? "bg-card text-brand shadow-card" : "text-ink-2")}>{label}</button>
+        ))}
+      </div>
 
       {rooms.length > 0 && (
         <div role="tablist" aria-label="Ruangan" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
@@ -106,19 +128,28 @@ export function PlanView({ householdId, rooms, members, today, initial, totalAct
         </div>
       )}
 
-      {loading ? <div aria-busy className="mt-4 h-24 animate-pulse rounded-lg bg-sunken" /> : (
+      {loading ? <div aria-busy className="mt-4 h-24 animate-pulse rounded-lg bg-sunken" /> : view === "day" ? (
         <ul className="mt-4 flex flex-col gap-3">
-          {shown.map((o) => {
-            const who = name(o.assignedId); const f = o.rule ? frequencyBadge(o.rule) : null;
-            return (
-              <li key={o.id}>
-                <TaskCard canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
-                  task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: who ? [initialOf(who)] : [] }} />
-              </li>
-            );
-          })}
+          {shown.map((o) => <li key={o.id}>{card(o)}</li>)}
           {rooms.length > 0 && shown.length === 0 && totalActivities > 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Belum ada aktivitas di ruangan ini pada tanggal ini.</li>}
         </ul>
+      ) : view === "week" ? (
+        <div className="mt-4 flex flex-col gap-4">
+          {weekDays.map((d) => {
+            const list = inRoom.filter((o) => jakartaDay(o.dueAt) === d); const c = counts[d];
+            return (
+              <section key={d} aria-label={`${weekdayLabel(d)}, ${shortDayLabel(d)}`}>
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <h2 className={cn("text-[13px] font-bold", d === today && "text-brand")}>{weekdayLabel(d)}, {shortDayLabel(d)}{d === today && " · Hari ini"}</h2>
+                  <span className="text-[11px] font-semibold text-ink-2">{c ? `${c.done}/${c.total} selesai` : "—"}</span>
+                </div>
+                {list.length === 0 ? <p className="rounded-lg bg-card/60 px-4 py-3 text-xs text-ink-3">Tidak ada aktivitas</p> : <ul className="flex flex-col gap-3">{list.map((o) => <li key={o.id}>{card(o)}</li>)}</ul>}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4"><MonthOverview day={day} today={today} counts={counts} onPick={(d) => go(d, "day")} /></div>
       )}
 
       {canManage && rooms.length > 0 && (
