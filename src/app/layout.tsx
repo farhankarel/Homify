@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   description: "Family & home management",
 };
 
-export const viewport: Viewport = { themeColor: "#f4f6fa" };
+// maximum-scale=1 stops iOS Safari from zooming in when an input (font-size < 16px) gets focus.
+export const viewport: Viewport = { themeColor: "#f4f6fa", width: "device-width", initialScale: 1, maximumScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
