@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, Plus, Search } from "lucide-react";
@@ -12,13 +12,14 @@ import type { LibraryItem } from "../types";
 import { SaveSheet } from "./save-sheet";
 import { Thumb } from "./thumb";
 
-export function LibraryView({ householdId, userId, initial, today, canManage }: { householdId: string; userId: string; initial: LibraryItem[]; today: string; canManage: boolean }) {
+export function LibraryView({ householdId, userId, initial, today, canManage, openNew }: { householdId: string; userId: string; initial: LibraryItem[]; today: string; canManage: boolean; openNew?: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [category, setCategory] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(!!openNew && canManage);
+  useEffect(() => { if (openNew) window.history.replaceState(null, "", "/articles"); }, [openNew]); // drop ?add=1 so a refresh does not reopen the sheet
 
   const needle = q.trim().toLowerCase();
   const filtered = items.filter((i) => (!category || i.category === category) && (!needle || [i.title, i.notes ?? "", ...i.tags].some((s) => s.toLowerCase().includes(needle))));

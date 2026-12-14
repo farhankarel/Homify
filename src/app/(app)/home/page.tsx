@@ -59,7 +59,7 @@ async function HomeContent() {
           <ArticlePreview articles={extras.articles} />
         </div>
       </main>
-      <Fab href="/activity-plan" label="Add activity" />
+      <Fab label="Tambah" />
     </>
   );
 }

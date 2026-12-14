@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Archive, Droplets, FileUp, Package, Plus, Refrigerator, Search, Wheat, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/shared/badge";
@@ -14,15 +14,16 @@ import { stockOf, type Item } from "../types";
 import { ItemSheet } from "./item-sheet";
 
 const locIcon: Record<string, LucideIcon> = { Fridge: Refrigerator, Freezer: Refrigerator, Pantry: Wheat, Sink: Droplets, Cabinet: Archive, Shelf: Archive };
-type Props = { householdId: string; userId: string; rooms: Room[]; initial: Item[]; canManage: boolean };
+type Props = { householdId: string; userId: string; rooms: Room[]; initial: Item[]; canManage: boolean; openNew?: boolean };
 
-export function InventoryView({ householdId, userId, rooms, initial, canManage }: Props) {
+export function InventoryView({ householdId, userId, rooms, initial, canManage, openNew }: Props) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
-  const [sheet, setSheet] = useState<null | "new" | Item>(null);
+  const [sheet, setSheet] = useState<null | "new" | Item>(openNew && canManage ? "new" : null);
+  useEffect(() => { if (openNew) window.history.replaceState(null, "", "/inventory"); }, [openNew]); // drop ?add=1 so a refresh does not reopen the sheet
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
