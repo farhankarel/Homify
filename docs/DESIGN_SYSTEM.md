@@ -512,3 +512,8 @@ Fixes:
 
 ## Date picker (not in Figma)
 - All dates use `src/components/ui/month-grid.tsx` + `date-picker.tsx` (Traveloka/tiket.com style): a one-month grid (Monday first), tap the title to jump month/year, footer "Pilih Tanggal". Used by Home date switcher, Meal Plan (week header and Add Meal), Schedule & Repeat sheet (replaces the week strip) and child date of birth. Native `<input type=date>` is no longer used.
+
+## Sign in / Sign up (Figma exports provided by the user)
+- Layout follows the exports: plain logo (no white pill), label-less fields with icon + placeholder, "Forgot Password?" under the password, card, "or continue with" Google/Apple pills, Continue as Guest (sign in only), switch link pinned to the bottom. Sign up adds a name field (stored as profile name) and a title block.
+- The primary button stays `brand` (#006B2C); Figma shows a lighter green (#29A35B) that fails contrast for white text (pending design decision).
+- Google, Apple and Guest remain disabled on the Supabase project; tapping them explains that.

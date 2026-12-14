@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LogoPill } from "@/components/shared/logo-pill";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/client";
 
@@ -35,10 +36,11 @@ function friendly(message: string) {
 export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" | "signup" }) {
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
+  const [name, setName] = useState("");
   const [id, setId] = useState("");
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
-  const [err, setErr] = useState<{ id?: string; pw?: string }>({});
+  const [err, setErr] = useState<{ name?: string; id?: string; pw?: string }>({});
   const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -53,11 +55,12 @@ export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" |
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const next: typeof err = {};
+    if (mode === "signup" && !name.trim()) next.name = "Enter your name";
     if (!id.trim()) next.id = "Enter your email address";
     else if (!EMAIL.test(id.trim())) next.id = "Enter a valid email address (phone sign-in isn't available yet)";
     if (pw.length < 6) next.pw = "Password must be at least 6 characters";
     setErr(next); setMsg(null);
-    if (next.id || next.pw) return;
+    if (next.name || next.id || next.pw) return;
 
     setBusy(true);
     const supabase = createClient();
@@ -66,7 +69,7 @@ export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" |
       if (error) { setMsg({ kind: "error", text: friendly(error.message) }); setBusy(false); return; }
       await enter();
     } else {
-      const { data, error } = await supabase.auth.signUp({ email: id.trim(), password: pw, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+      const { data, error } = await supabase.auth.signUp({ email: id.trim(), password: pw, options: { data: { name: name.trim().slice(0, 60) }, emailRedirectTo: `${window.location.origin}/auth/callback` } });
       if (error) setMsg({ kind: "error", text: friendly(error.message) });
       else if (data.user && data.user.identities?.length === 0) setMsg({ kind: "error", text: "An account with this email already exists. Try signing in." });
       else if (data.session) await enter();
@@ -78,37 +81,46 @@ export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" |
   const unavailable = (what: string) => setMsg({ kind: "error", text: `${what} isn't available yet. Please use email and password.` });
   const signup = mode === "signup";
 
+  const field = "[&_input]:h-12 [&_input]:py-0";
+
   return (
-    <>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-lg bg-card p-5 shadow-soft">
-        <TextField label="Email or Phone Number" type="email" inputMode="email" icon={<Mail className="size-5" />} placeholder="name@example.com or (555) 012-3456" autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} error={err.id} />
+    <div className="flex flex-1 flex-col px-4 pb-8">
+      <div className="pt-6 text-center"><LogoPill /></div>
+      {signup ? (
+        <div className="mt-24 text-center">
+          <h2 className="text-2xl leading-8 font-bold tracking-[-0.6px]">Create your account</h2>
+          <p className="mx-auto mt-2 max-w-[300px] text-sm leading-5 text-ink-3">Join Homify to organize your home, meals, and family routines.</p>
+        </div>
+      ) : <div className="h-32" />}
+
+      <form onSubmit={submit} noValidate className={`${signup ? "mt-6" : "mt-0"} flex flex-col gap-4 rounded-xl bg-card p-5 shadow-soft`}>
+        {signup && <TextField bare className={field} aria-label="Name" icon={<User className="size-5" />} placeholder="Enter your name" autoComplete="name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} error={err.name} />}
+        <TextField bare className={field} aria-label="Email or Phone Number" type="email" inputMode="email" icon={<Mail className="size-5" />} placeholder="Email or Phone Number" autoComplete="username" value={id} onChange={(e) => setId(e.target.value)} error={err.id} />
         <div className="flex flex-col gap-2">
-          <TextField label="Password" type={show ? "text" : "password"} icon={<Lock className="size-5" />} placeholder="Enter your password" autoComplete={signup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw}
-            trailing={<button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="inline-flex size-8 items-center justify-center rounded-full text-ink-2">{show ? <Eye className="size-5" /> : <EyeOff className="size-5" />}</button>} />
+          <TextField bare className={field} aria-label="Password" type={show ? "text" : "password"} icon={<Lock className="size-5" />} placeholder={signup ? "Create a password" : "Enter your password"} autoComplete={signup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw}
+            trailing={<button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} className="inline-flex size-8 items-center justify-center rounded-full text-ink-3">{show ? <Eye className="size-5" /> : <EyeOff className="size-5" />}</button>} />
           {!signup && <button type="button" onClick={async () => {
             if (!EMAIL.test(id.trim())) { setErr({ id: "Enter your email above first" }); return; }
             const { error } = await createClient().auth.resetPasswordForEmail(id.trim(), { redirectTo: `${window.location.origin}/auth/callback` });
             setMsg(error ? { kind: "error", text: friendly(error.message) } : { kind: "info", text: "If that email has an account, a reset link is on its way." });
-          }} className="self-end text-xs font-semibold text-brand">Forgot Password?</button>}
+          }} className="self-end text-[13px] font-semibold text-brand">Forgot Password?</button>}
         </div>
-        <Button type="submit" size="lg" full disabled={busy}>{busy ? "Please wait…" : signup ? "Sign Up" : "Sign In"}</Button>
+        <Button type="submit" size="lg" full disabled={busy} className="h-12">{busy ? "Please wait…" : signup ? "Sign Up" : "Sign In"}</Button>
         {msg && <p role={msg.kind === "error" ? "alert" : "status"} className={`text-center text-xs font-semibold ${msg.kind === "error" ? "text-danger" : "text-brand"}`}>{msg.text}</p>}
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-xs text-ink-3"><span className="h-px flex-1 bg-outline/50" />or continue with<span className="h-px flex-1 bg-outline/50" /></div>
+      <div className="my-5 flex items-center gap-3 text-xs text-ink-2"><span className="h-px flex-1 bg-outline/50" />or continue with<span className="h-px flex-1 bg-outline/50" /></div>
       <div className="grid grid-cols-2 gap-3">
         {[["Google", <Google key="g" />], ["Apple", <Apple key="a" />]].map(([n, i]) => (
-          <button key={n as string} onClick={() => unavailable(`${n} sign-in`)} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-outline/60 bg-card text-[13px] font-bold">{i}{n}</button>
+          <button key={n as string} onClick={() => unavailable(`${n} sign-in`)} className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full bg-card text-[13px] font-bold shadow-card">{i}{n}</button>
         ))}
       </div>
-      <div className="mt-5 flex flex-col items-center gap-3">
-        <Button variant="elevated" size="lg" full onClick={() => unavailable("Guest mode")}>Continue as Guest</Button>
-        <p className="text-[11px] font-semibold">Try Homify without an account</p>
-      </div>
-      <p className="mt-8 text-center text-[13px]">
+      {!signup && <Button variant="elevated" size="lg" full onClick={() => unavailable("Guest mode")} className="mt-4 h-12 font-semibold">Continue as Guest</Button>}
+
+      <p className="mt-auto pt-10 text-center text-[13px]">
         {signup ? "Already have an account? " : "Don't have an account? "}
         <button type="button" onClick={() => { setMode(signup ? "signin" : "signup"); setMsg(null); setErr({}); }} className="font-bold text-brand">{signup ? "Sign In" : "Sign Up"}</button>
       </p>
-    </>
+    </div>
   );
 }
