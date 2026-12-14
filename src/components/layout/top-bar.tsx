@@ -14,7 +14,7 @@ export function BrandHeader({ location }: { location: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button aria-label="Notifications" className="inline-flex size-10 items-center justify-center rounded-full bg-card shadow-card"><Bell className="size-5" aria-hidden /></button>
+          <button aria-label="Notifications" className="inline-flex size-10 items-center justify-center rounded-full"><Bell className="size-5" aria-hidden /></button>
           <Link href="/family" aria-label="Family profile" className="inline-flex size-10 items-center justify-center rounded-full bg-lavender text-on-lavender"><User className="size-5" aria-hidden /></Link>
         </div>
       </div>

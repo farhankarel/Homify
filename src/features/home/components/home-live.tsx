@@ -64,9 +64,8 @@ export function HomeLive({ today, weekFrom, weekTo, members, rooms, myMemberId, 
 
   return (
     <>
-      <WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />
       <DateSwitcher day={day} today={today} onChange={changeDay} />
-      <TodayActivities items={activities} unassigned={dayItems.some((o) => !o.assignedId)} onComplete={complete} busyId={busyId} error={error} loading={loading} />
+      <TodayActivities target={<WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />} items={activities} onComplete={complete} busyId={busyId} error={error} loading={loading} />
       <RoomGrid rooms={roomStats} />
     </>
   );

@@ -8,7 +8,7 @@ import type { Article } from "../types";
 export function ArticlePreview({ articles }: { articles: Article[] }) {
   return (
     <section className="flex flex-col gap-3">
-      <SectionHeader title="Ideas for Your Home & Family" aside="Explore Library" href="/articles" asideClassName="text-on-lavender" />
+      <SectionHeader title="Ideas for You" aside="Explore Library" href="/articles" asideClassName="text-on-lavender" />
       {articles.length === 0 ? (
         <EmptyCard icon={<BookOpen className="size-8" />} title="Belum ada ide tersimpan" body="Simpan artikel atau link inspirasi ke Library, lalu kaitkan ke aktivitas rumah Anda." cta="Buka Library" href="/articles" />
       ) : (

@@ -517,3 +517,8 @@ Fixes:
 - Layout follows the exports: plain logo (no white pill), label-less fields with icon + placeholder, "Forgot Password?" under the password, card, "or continue with" Google/Apple pills, Continue as Guest (sign in only), switch link pinned to the bottom. Sign up adds a name field (stored as profile name) and a title block.
 - The primary button stays `brand` (#006B2C); Figma shows a lighter green (#29A35B) that fails contrast for white text (pending design decision).
 - Google, Apple and Guest remain disabled on the Supabase project; tapping them explains that.
+
+## Home (Figma export 348px, provided by the user)
+- Order: date switcher, "Today Activity" + "View all task", simplified star card ("0 / 200 ★", "-/- Done", bar; per-member stars removed), activity cards (title; time, frequency badge, +N★; Assign pill or avatars + checkbox), Rumah Anda, Today's Meals, Inventaris Rumah card (title + Lihat Inventaris, stock chips), Ideas for You.
+- Unassigned activities show the "+ Assign" pill (links to Activity) and no checkbox, so they can't be completed from Home until assigned.
+- Not built: the "8 items on cart / Rp 142.500 / Go Shopping" row (needs Grocery with prices) and the time chip on meal photos (meals have no time).
