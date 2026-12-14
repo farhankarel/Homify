@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, PenLine, ShoppingCart, UtensilsCrossed } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
@@ -119,7 +120,7 @@ export function MealView({ householdId, week, selected, today, meals, recipes, h
           {canManage && <Button size="lg" full disabled={busy || missingNames.size === 0} onClick={() => sync(planned.flatMap((m) => m.ingredients))} className="mt-3 bg-brand">Sync Missing Ingredients to Grocery List</Button>}
         </section>
       )}
-      {note && <p role="status" className="mt-3 rounded-md bg-mint/30 px-4 py-3 text-xs font-semibold text-on-mint">{note} <span className="font-medium text-ink-2">(The Grocery screen isn&apos;t built yet.)</span></p>}
+      {note && <p role="status" className="mt-3 rounded-md bg-mint/30 px-4 py-3 text-xs font-semibold text-on-mint">{note} <Link href="/grocery" className="font-bold text-brand underline">Lihat Daftar Belanja</Link></p>}
 
       {(add || replacing) && <AddMealSheet householdId={householdId} day={replacing?.date ?? selected} mode={add ?? (replacing?.contentId ? "library" : "manual")} recipes={recipes} replacing={replacing ? { id: replacing.id, type: replacing.type } : null} onClose={() => { setAdd(null); setReplacing(null); }} onSaved={saved} />}
       {picking && <DatePickerSheet value={selected} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}

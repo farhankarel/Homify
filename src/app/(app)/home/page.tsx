@@ -6,6 +6,7 @@ import { getHomeExtras, getHomeLive } from "@/features/home/data";
 import { HomeLive } from "@/features/home/components/home-live";
 import { BrandHeader } from "@/components/layout/top-bar";
 import { Fab } from "@/components/layout/fab";
+import { ShoppingCard } from "@/features/home/components/shopping-card";
 import { MealPreview } from "@/features/home/components/meal-preview";
 import { InventorySummary } from "@/features/home/components/inventory-summary";
 import { ArticlePreview } from "@/features/home/components/article-preview";
@@ -45,6 +46,7 @@ async function HomeContent() {
           <HomeLive householdId={ctx.householdId} today={live.today} weekFrom={live.weekFrom} weekTo={live.weekTo} members={ctx.members} rooms={ctx.rooms} myMemberId={ctx.myMemberId}
             initial={live.initial} stars={live.stars} goal={live.goal} canManage={ctx.canManage} />
           <MealPreview meals={extras.meals} />
+          <ShoppingCard count={extras.cart} />
           <InventorySummary inventory={extras.inventory} />
           <ArticlePreview articles={extras.articles} />
         </div>

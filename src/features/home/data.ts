@@ -25,16 +25,18 @@ const TAG_TONES = ["peach", "periwinkle", "brand"] as const;
 
 /** Home sections beyond routines: inventory snapshot, today's meals and saved library items (all real; empty until the household adds data). */
 export async function getHomeExtras(ctx: Awaited<ReturnType<typeof getActivityContext>>, today: string) {
-  const [{ data: inv }, { data: meals }, { data: contents }] = await Promise.all([
+  const [{ data: inv }, { data: meals }, { data: contents }, { count: cart }] = await Promise.all([
     ctx.supabase.from("inventory_items").select("name, quantity, minimum_stock").eq("household_id", ctx.householdId),
     ctx.supabase.from("meals").select("id, meal_type, title").eq("household_id", ctx.householdId).eq("date", today),
     ctx.supabase.from("contents").select("id, title, category, platform").eq("household_id", ctx.householdId).order("created_at", { ascending: false }).limit(6),
+    ctx.supabase.from("grocery_items").select("id", { count: "exact", head: true }).eq("household_id", ctx.householdId).eq("is_purchased", false),
   ]);
   const rows = inv ?? [];
   const status = (r: { quantity: number | string; minimum_stock: number | string }) => (Number(r.quantity) <= 0 ? "out" : Number(r.quantity) <= Number(r.minimum_stock) ? "low" : "ok");
   const alerts = rows.filter((r) => status(r) !== "ok").sort((a, b) => Number(status(a) === "low") - Number(status(b) === "low")).slice(0, 6)
     .map((r) => ({ name: r.name as string, status: status(r) as "low" | "out" }));
   return {
+    cart: cart ?? 0,
     inventory: rows.length === 0 ? null : { items: rows.length, low: rows.filter((r) => status(r) === "low").length, out: rows.filter((r) => status(r) === "out").length, alerts },
     meals: [...(meals ?? [])].sort((a, b) => MEAL_ORDER.indexOf(a.meal_type) - MEAL_ORDER.indexOf(b.meal_type))
       .map((m) => ({ id: m.id as string, type: MEAL_LABEL[m.meal_type as keyof typeof MEAL_LABEL], title: m.title as string })),
