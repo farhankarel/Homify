@@ -88,7 +88,7 @@ function ManageMembers({ members, onClose }: { members: Member[]; onClose: () =>
               )}
             </li>
           ))}
-          {list.length === 0 && <li className="py-6 text-center text-sm text-ink-2">No other members yet. Share the invite code to add someone.</li>}
+          {list.length === 0 && <li className="py-6 text-center text-sm text-ink-2">No other members yet. Use “Add Member” or share the invite code.</li>}
         </ul>
       </SheetBody>
     </BottomSheet>

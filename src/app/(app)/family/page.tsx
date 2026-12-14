@@ -9,6 +9,7 @@ import { ProgressBar } from "@/components/shared/progress-bar";
 import { getActivityContext } from "@/features/activity/data";
 import { initialOf } from "@/features/activity/types";
 import { FamilySettings, RenameFamily } from "@/features/family/components/family-manage";
+import { AddMember } from "@/features/family/components/add-member";
 import { InviteCompact } from "@/features/family/components/invite-panel";
 import { getFamilyData } from "@/features/family/data";
 import { ROLE_LABEL, ROLE_TONE } from "@/features/family/roles";
@@ -78,6 +79,7 @@ async function Content() {
             );
           })}
         </ul>
+        {ctx.canManage && <AddMember householdId={ctx.householdId} />}
       </section>
 
       {ctx.canManage && <div className="mt-4"><InviteCompact code={f.inviteCode} /></div>}
