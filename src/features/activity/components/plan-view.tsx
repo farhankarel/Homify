@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Share2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useOrigin } from "@/lib/use-origin";
 import { createClient } from "@/lib/supabase/client";
 import { BackButton } from "@/components/layout/back-button";
 import { Fab } from "@/components/layout/fab";
@@ -22,21 +23,22 @@ import { DeleteActivitySheet } from "./delete-sheet";
 import { MonthOverview } from "./month-overview";
 import { TaskCard } from "./task-card";
 
-type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string };
+type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initialDay: string; initialView: CalendarView; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string };
 
 /** Activity tab: the routines scheduled on a chosen day, per room — same cards as Home (initials + checklist, swipe for edit/delete). */
-export function PlanView({ householdId, rooms: initialRooms, members, today, initial, totalActivities, canManage, initialRoomId }: Props) {
+export function PlanView({ householdId, rooms: initialRooms, members, today, initialDay, initialView, initial, totalActivities, canManage, initialRoomId }: Props) {
   const router = useRouter();
+  const origin = useOrigin();
   const [rooms, setRooms] = useState(initialRooms);
   const [addingRoom, setAddingRoom] = useState(false);
   const [who, setWho] = useState<string[]>([]); // assignee filter: member ids and/or "none"; empty = everyone
   const [status, setStatus] = useState<"all" | "todo" | "done">("all"); // completion filter
   const [filtering, setFiltering] = useState(false);
-  const [day, setDay] = useState(today);
+  const [day, setDay] = useState(initialDay);
   const [occs, setOccs] = useState(initial);
-  const [loaded, setLoaded] = useState<string[]>([today]);
+  const [loaded, setLoaded] = useState<string[]>(() => { const { from, to } = viewRange(initialView, initialDay); const d: string[] = []; for (let x = from; x <= to; x = addDays(x, 1)) d.push(x); return d; });
   const [loading, setLoading] = useState(false);
-  const [view, setView] = useState<CalendarView>("day");
+  const [view, setView] = useState<CalendarView>(initialView);
   const [picking, setPicking] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
   const [roomIds, setRoomIds] = useState<string[]>(initialRooms.some((r) => r.id === initialRoomId) ? [initialRoomId!] : []); // empty = all rooms
@@ -103,7 +105,7 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
   };
 
   const filtered = who.length > 0 || roomIds.length > 0 || status !== "all";
-  const shareText = activityShareText({ view, day, room: roomIds.length ? rooms.filter((r) => roomIds.includes(r.id)).map((r) => r.name).join(", ") : "Semua ruangan", who: who.length ? who.map((w) => (w === "none" ? "Belum ditugaskan" : name(w) ?? "")).filter(Boolean).join(", ") : null, occs: inRoom.filter((o) => { const d = jakartaDay(o.dueAt); return d >= range.from && d <= range.to; }), nameOf: name });
+  const shareText = activityShareText({ view, day, room: roomIds.length ? rooms.filter((r) => roomIds.includes(r.id)).map((r) => r.name).join(", ") : "Semua ruangan", who: who.length ? who.map((w) => (w === "none" ? "Belum ditugaskan" : name(w) ?? "")).filter(Boolean).join(", ") : null, occs: inRoom.filter((o) => { const d = jakartaDay(o.dueAt); return d >= range.from && d <= range.to; }), nameOf: name, link: origin ? `${origin}/activity-plan?date=${day}&view=${view}` : undefined });
   const shareEmpty = inRoom.every((o) => { const d = jakartaDay(o.dueAt); return d < range.from || d > range.to; });
   const periods: [CalendarView, string][] = [["day", day === today ? "Today" : "Day"], ["week", "Week"], ["month", "Month"]];
   const dateText = view === "day" ? dayLabel(day) : view === "week" ? weekLabel(day) : monthLabel(day);
