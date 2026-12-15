@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { BrandHeader } from "@/components/layout/top-bar";
 import { PlanView } from "@/features/activity/components/plan-view";
 import { getActivityContext, listActivities } from "@/features/activity/data";
 import { jakartaDay } from "@/features/home/day";
@@ -22,7 +21,6 @@ async function Content({ searchParams }: { searchParams: Promise<{ room?: string
   const [activities, initial] = await Promise.all([listActivities(ctx), loadOccurrences(ctx.supabase, today, today)]);
   return (
     <>
-      <BrandHeader location={ctx.householdName} />
       <PlanView householdId={ctx.householdId} rooms={ctx.rooms} members={ctx.members} today={today} initial={initial} totalActivities={activities.length} canManage={ctx.canManage} initialRoomId={room} />
     </>
   );

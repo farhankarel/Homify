@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Info, Plus, Send, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Check, ChevronDown, Share2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
-import { roomIcon } from "@/lib/room-icons";
+import { BackButton } from "@/components/layout/back-button";
+import { Fab } from "@/components/layout/fab";
+import { DatePickerSheet } from "@/components/ui/date-picker";
 import { cn } from "@/lib/utils/cn";
-import { DateSwitcher } from "@/features/home/components/date-switcher";
-import { addDays, jakartaDay, jakartaTime, shortDayLabel, viewRange, weekdayLabel, type CalendarView } from "@/features/home/day";
+import { addDays, dayLabel, monthLabel, weekLabel, jakartaDay, jakartaTime, shortDayLabel, viewRange, weekdayLabel, type CalendarView } from "@/features/home/day";
 import { loadOccurrences, type Occurrence } from "@/features/home/occurrences";
 import { frequencyBadge } from "../recurrence";
 import { seedRoutines } from "../seed";
@@ -36,7 +36,9 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
   const [loaded, setLoaded] = useState<string[]>([today]);
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState<CalendarView>("day");
-  const [roomId, setRoomId] = useState<string | null>(initialRooms.find((r) => r.id === initialRoomId)?.id ?? initialRooms[0]?.id ?? null); // null = all rooms
+  const [picking, setPicking] = useState(false);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const [roomId, setRoomId] = useState<string | null>(initialRooms.find((r) => r.id === initialRoomId)?.id ?? null); // null = all rooms
   const [assigning, setAssigning] = useState<string | null>(null); // activity id
   const [deleting, setDeleting] = useState<Occurrence | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -95,52 +97,53 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
     const who = name(o.assignedId); const f = o.rule ? frequencyBadge(o.rule) : null;
     return (
       <TaskCard canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
-        task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: who ? [initialOf(who)] : [], room: roomId === null ? rooms.find((r) => r.id === o.roomId)?.name : undefined }} />
+        task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: who ? [initialOf(who)] : [] }} />
     );
   };
 
+  const filtered = who !== "all" || roomId !== null;
+  const shareRoom = rooms.find((r) => r.id === roomId);
+  const shareText = activityShareText({ view, day, room: shareRoom?.name ?? "Semua ruangan", who: who === "all" ? null : who === "none" ? "Belum ditugaskan" : name(who) ?? null, occs: inRoom.filter((o) => { const d = jakartaDay(o.dueAt); return d >= range.from && d <= range.to; }), nameOf: name });
+  const shareEmpty = inRoom.every((o) => { const d = jakartaDay(o.dueAt); return d < range.from || d > range.to; });
+  const periods: [CalendarView, string][] = [["day", day === today ? "Today" : "Day"], ["week", "Week"], ["month", "Month"]];
+  const dateText = view === "day" ? dayLabel(day) : view === "week" ? weekLabel(day) : monthLabel(day);
+
   return (
-    <main className="px-4 pt-2 pb-6">
-      <DateSwitcher day={day} today={today} view={view} onChange={(d) => go(d)} />
-      <div role="tablist" aria-label="Tampilan kalender" className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-sunken p-1">
-        {([["day", "Hari"], ["week", "Minggu"], ["month", "Bulan"]] as const).map(([v, label]) => (
-          <button key={v} role="tab" aria-selected={view === v} onClick={() => go(day, v)} className={cn("h-9 rounded-full text-[13px] font-bold transition", view === v ? "bg-card text-brand shadow-card" : "text-ink-2")}>{label}</button>
-        ))}
-      </div>
+    <main className="px-4 pt-3 pb-6">
+      <header className="relative flex h-10 items-center justify-between">
+        <BackButton fallback="/home" />
+        <h1 className="absolute inset-x-12 text-center text-[19px] leading-6 font-bold tracking-[-0.3px] text-ink">All Activity</h1>
+        {shareEmpty ? <span aria-disabled aria-label="Bagikan via WhatsApp (tidak ada aktivitas)" className="inline-flex size-10 items-center justify-center text-ink-3"><Share2 className="size-6" aria-hidden /></span>
+          : <a href={whatsappShareUrl(shareText)} target="_blank" rel="noopener noreferrer" aria-label="Bagikan via WhatsApp" className="inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-sunken"><Share2 className="size-6" aria-hidden /></a>}
+      </header>
 
-      {(rooms.length > 0 || canManage) && (
-        <div role="tablist" aria-label="Ruangan" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {rooms.map((r) => {
-            const Icon = roomIcon(r.category ?? r.name); const on = r.id === roomId;
-            return (
-              <button key={r.id} role="tab" aria-selected={on} onClick={() => setRoomId(r.id)}
-                className={cn("inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition", on ? "bg-brand-accent text-on-accent shadow-float" : "bg-card text-ink-2")}>
-                <Icon className="size-4" aria-hidden />{r.name}
-              </button>
-            );
-          })}
-          {canManage && <button onClick={() => setAddingRoom(true)} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-tint px-4 text-[13px] font-bold text-brand"><Plus className="size-4" aria-hidden />Ruangan</button>}
-        </div>
-      )}
-
-      <div className="mt-4 flex items-start gap-2">
-        {totalActivities > 0 ? <p className="flex flex-1 items-start gap-2 text-[13px] leading-5 text-muted"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />Kami telah menyiapkan aktivitas untuk setiap ruangan, klik assign untuk membagi tugas</p> : <span className="flex-1" />}
-        {rooms.length > 0 && (
-          <button aria-label="Filter aktivitas" aria-haspopup="dialog" onClick={() => setFiltering(true)} className={cn("relative inline-flex size-10 shrink-0 items-center justify-center rounded-full shadow-card", who !== "all" || roomId === null ? "bg-brand-accent text-on-accent" : "bg-card text-ink")}>
-            <SlidersHorizontal className="size-[18px]" aria-hidden />
+      <div className="relative mt-6 flex items-center gap-3">
+        <div className="flex h-12 flex-1 items-center justify-between rounded-xl bg-card px-4 shadow-card">
+          <button aria-haspopup="listbox" aria-expanded={periodOpen} onClick={() => setPeriodOpen((o) => !o)} className="inline-flex items-center gap-2 text-base font-medium text-ink">
+            {periods.find(([v]) => v === view)![1]}<ChevronDown className="size-[18px] text-slate" aria-hidden />
           </button>
+          <button onClick={() => setPicking(true)} aria-label={`${dateText}. Pilih tanggal`} aria-live="polite" className="inline-flex items-center gap-2 text-base font-medium text-ink">
+            {dateText}<ChevronDown className="size-[18px] text-slate" aria-hidden />
+          </button>
+        </div>
+        <button aria-label="Filter aktivitas" aria-haspopup="dialog" onClick={() => setFiltering(true)} className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-slate shadow-card">
+          <SlidersHorizontal className="size-5" aria-hidden />
+          {filtered && <span aria-hidden className="absolute top-1 right-1 size-2.5 rounded-full bg-brand-accent" />}
+        </button>
+        {periodOpen && (
+          <>
+            <button aria-label="Tutup" tabIndex={-1} onClick={() => setPeriodOpen(false)} className="fixed inset-0 z-10 cursor-default" />
+            <ul role="listbox" aria-label="Periode" className="absolute top-14 left-0 z-20 w-36 overflow-hidden rounded-xl bg-card py-1 shadow-fab">
+              {periods.map(([v, label]) => (
+                <li key={v} role="option" aria-selected={view === v}>
+                  <button onClick={() => { setPeriodOpen(false); go(day, v); }} className="flex h-11 w-full items-center justify-between px-4 text-sm font-medium text-ink hover:bg-canvas">{label}{view === v && <Check className="size-4 text-brand" aria-hidden />}</button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
       {error && <p role="alert" className="mt-3 text-xs font-semibold text-danger">{error}</p>}
-
-      {rooms.length > 0 && (() => {
-        const room = rooms.find((r) => r.id === roomId);
-        const text = activityShareText({ view, day, room: room?.name ?? "Semua ruangan", who: who === "all" ? null : who === "none" ? "Belum ditugaskan" : name(who) ?? null, occs: inRoom.filter((o) => { const d = jakartaDay(o.dueAt); return d >= range.from && d <= range.to; }), nameOf: name });
-        const empty = inRoom.every((o) => { const d = jakartaDay(o.dueAt); return d < range.from || d > range.to; });
-        return empty
-          ? <span aria-disabled className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-sunken px-4 text-xs font-bold text-ink-3"><Send className="size-4" aria-hidden />Bagikan via WhatsApp</span>
-          : <a href={whatsappShareUrl(text)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-brand px-4 text-xs font-bold text-white shadow-float"><Send className="size-4" aria-hidden />Bagikan via WhatsApp</a>;
-      })()}
 
       {totalActivities === 0 && canManage && (
         <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-card p-6 text-center shadow-card">
@@ -153,7 +156,7 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
       {loading ? <div aria-busy className="mt-4 h-24 animate-pulse rounded-lg bg-sunken" /> : view === "day" ? (
         <ul className="mt-4 flex flex-col gap-3">
           {shown.map((o) => <li key={o.id}>{card(o)}</li>)}
-          {rooms.length > 0 && shown.length === 0 && totalActivities > 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Belum ada aktivitas di ruangan ini pada tanggal ini.</li>}
+          {rooms.length > 0 && shown.length === 0 && totalActivities > 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Belum ada aktivitas pada tanggal ini.</li>}
         </ul>
       ) : view === "week" ? (
         <div className="mt-4 flex flex-col gap-4">
@@ -174,11 +177,9 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
         <div className="mt-4"><MonthOverview day={day} today={today} counts={counts} onPick={(d) => go(d, "day")} /></div>
       )}
 
-      {canManage && rooms.length > 0 && (
-        <Link href={`/activity-plan/new?room=${roomId ?? ""}`} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-sunken text-base font-medium text-ink"><Plus className="size-5 text-brand" aria-hidden />Add Activity</Link>
-      )}
-
-      {filtering && <FilterSheet rooms={rooms} members={members} roomId={roomId} who={who} onClose={() => setFiltering(false)} onApply={(r, w) => { setRoomId(r); setWho(w); }} />}
+      <Fab />
+      {picking && <DatePickerSheet value={day} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}
+      {filtering && <FilterSheet canAddRoom={canManage} onAddRoom={() => setAddingRoom(true)} rooms={rooms} members={members} roomId={roomId} who={who} onClose={() => setFiltering(false)} onApply={(r, w) => { setRoomId(r); setWho(w); }} />}
       {addingRoom && <RoomSheet householdId={householdId} rooms={rooms} onClose={() => setAddingRoom(false)} onCreated={(r) => { setRooms((p) => [...p, r]); setRoomId(r.id); setAddingRoom(false); }} />}
       {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentId={occs.find((o) => o.activityId === assigning)?.assignedId ?? null} onPick={(m) => assign(assigning, m)} onClose={() => setAssigning(null)} />}
       {deleting && <DeleteActivitySheet title={deleting.title} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting.activityId)} />}

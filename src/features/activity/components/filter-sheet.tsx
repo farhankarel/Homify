@@ -11,11 +11,11 @@ export type AssigneeFilter = "all" | "none" | string;
 const chip = (on: boolean) => cn("h-9 rounded-full px-4 text-[13px] font-semibold transition", on ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2");
 
 /** Filter the Activity list by room and by who it is assigned to. */
-export function FilterSheet({ rooms, members, roomId, who, onApply, onClose }: { rooms: Room[]; members: Member[]; roomId: string | null; who: AssigneeFilter; onApply: (roomId: string | null, who: AssigneeFilter) => void; onClose: () => void }) {
-  return <FilterBody rooms={rooms} members={members} roomId={roomId} who={who} onApply={onApply} onClose={onClose} />;
+export function FilterSheet({ rooms, members, roomId, who, onApply, onClose, canAddRoom, onAddRoom }: { canAddRoom?: boolean; onAddRoom?: () => void; rooms: Room[]; members: Member[]; roomId: string | null; who: AssigneeFilter; onApply: (roomId: string | null, who: AssigneeFilter) => void; onClose: () => void }) {
+  return <FilterBody canAddRoom={canAddRoom} onAddRoom={onAddRoom} rooms={rooms} members={members} roomId={roomId} who={who} onApply={onApply} onClose={onClose} />;
 }
 
-function FilterBody({ rooms, members, roomId, who, onApply, onClose }: { rooms: Room[]; members: Member[]; roomId: string | null; who: AssigneeFilter; onApply: (roomId: string | null, who: AssigneeFilter) => void; onClose: () => void }) {
+function FilterBody({ rooms, members, roomId, who, onApply, onClose, canAddRoom, onAddRoom }: { canAddRoom?: boolean; onAddRoom?: () => void; rooms: Room[]; members: Member[]; roomId: string | null; who: AssigneeFilter; onApply: (roomId: string | null, who: AssigneeFilter) => void; onClose: () => void }) {
   const [r, setR] = useState<string | null>(roomId);
   const [w, setW] = useState<AssigneeFilter>(who);
   return (
@@ -25,6 +25,7 @@ function FilterBody({ rooms, members, roomId, who, onApply, onClose }: { rooms: 
         <div role="radiogroup" aria-label="Ruangan" className="mt-2 flex flex-wrap gap-2">
           <button role="radio" aria-checked={r === null} onClick={() => setR(null)} className={chip(r === null)}>Semua ruangan</button>
           {rooms.map((x) => <button key={x.id} role="radio" aria-checked={r === x.id} onClick={() => setR(x.id)} className={chip(r === x.id)}>{x.name}</button>)}
+          {canAddRoom && <button onClick={() => { onClose(); onAddRoom?.(); }} className="h-9 rounded-full bg-tint px-4 text-[13px] font-bold text-brand">+ Ruangan</button>}
         </div>
         <p className="mt-5 text-[13px] font-bold">Ditugaskan ke</p>
         <div role="radiogroup" aria-label="Ditugaskan ke" className="mt-2 flex flex-wrap gap-2">
@@ -35,7 +36,7 @@ function FilterBody({ rooms, members, roomId, who, onApply, onClose }: { rooms: 
       </SheetBody>
       <SheetFooter>
         <div className="flex gap-3">
-          <Button variant="tonal" size="lg" full onClick={() => { setR(rooms[0]?.id ?? null); setW("all"); }}>Atur ulang</Button>
+          <Button variant="tonal" size="lg" full onClick={() => { setR(null); setW("all"); }}>Atur ulang</Button>
           <Button size="lg" full onClick={() => { onApply(r, w); onClose(); }}>Terapkan</Button>
         </div>
       </SheetFooter>

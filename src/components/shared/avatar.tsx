@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils/cn";
 
-const TONES = ["bg-tint", "bg-peach", "bg-mint/50", "bg-periwinkle"] as const;
+const TONES = ["bg-tint", "bg-peach"] as const;
 /** Stable soft background per person (Figma task cards show differently tinted initials). */
 export const avatarTone = (initials: string) => TONES[(initials.charCodeAt(0) || 0) % TONES.length];
 

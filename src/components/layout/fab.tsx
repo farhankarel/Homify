@@ -37,7 +37,7 @@ export function Fab({ label = "Tambah" }: { label?: string }) {
           </ul>
         )}
         <button aria-label={open ? "Tutup menu" : label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-          className="inline-flex h-12 items-center rounded-full bg-brand px-5 text-white shadow-fab transition active:scale-95">
+          className="inline-flex h-12 items-center rounded-full bg-pill-green px-5 text-white shadow-fab transition active:scale-95">
           <Plus className={cn("size-5 transition-transform", open && "rotate-45")} aria-hidden />
         </button>
       </div>
