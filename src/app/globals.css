@@ -41,6 +41,11 @@
   --color-pill-green: #29a35b;
   --color-pill-peach: #f8ece6;
   --color-pill-orange: #ff905c;
+  /* Inventory low-stock alert (sampled from the Figma Inventory frame) */
+  --color-alert-bg: #feeae1;
+  --color-alert: #d04f4e;
+  --color-alert-text: #cf0000;
+  --color-alert-chip: #f7f0ed;
   --color-muted: #898e89;
   --color-slate: #94a3b8;
   --color-outline: #bdcaba;

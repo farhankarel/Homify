@@ -3,12 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Archive, Droplets, Package, Plus, Refrigerator, Search, ShoppingCart, SlidersHorizontal, Wheat, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/shared/badge";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Archive, Droplets, Package, Plus, Refrigerator, Search, ShoppingCart, SlidersHorizontal, Wheat, type LucideIcon } from "lucide-react";
 import { Stepper } from "@/components/ui/stepper";
 import { createClient } from "@/lib/supabase/client";
-import { roomIcon } from "@/lib/room-icons";
 import { cn } from "@/lib/utils/cn";
 import type { Room } from "@/features/activity/types";
 import { stockOf, type Item } from "../types";
@@ -35,7 +32,7 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
   const low = items.filter((i) => stockOf(i) !== "in_stock");
   const list = items.filter((i) => (!roomId || i.roomId === roomId) && (status === "all" || (status === "out" ? stockOf(i) === "out" : stockOf(i) !== "in_stock")) && (!loc || i.location === loc) && i.name.toLowerCase().includes(q.trim().toLowerCase()));
   const locations = [...new Set(items.map((i) => i.location).filter((l): l is string => !!l))];
-  const filtered = status !== "all" || !!loc;
+  const filtered = status !== "all" || !!loc || !!roomId;
 
   /** PRD 7.7: low / out items go to the Grocery list (no duplicates: items already open there are skipped). */
   async function restock() {
@@ -74,7 +71,15 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
         </Link>
       </header>
 
-      <div className="mt-3 flex items-center gap-3">
+      {low.length > 0 && (
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-alert-bg px-4 py-3">
+          <span aria-hidden className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-alert text-[11px] leading-none font-bold text-white">!</span>
+          <p className="flex-1 text-base leading-5 font-medium text-ink">{low.length} {low.length === 1 ? "item" : "items"} running low</p>
+          {canManage ? <button disabled={restocking} onClick={restock} className="h-9 shrink-0 rounded-full bg-alert px-4 text-sm font-medium text-white disabled:opacity-60">{restocking ? "Adding…" : "Restock List"}</button> : <Link href="/grocery" className="text-xs font-bold text-brand">Lihat belanja</Link>}
+        </div>
+      )}
+
+      <div className="mt-4 flex items-center gap-3">
         <label className="flex flex-1 items-center gap-2 rounded-full bg-card px-4 py-3 shadow-card">
           <Search className="size-[18px] text-slate" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search inventory items" placeholder="Search inventory items…" className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
@@ -83,6 +88,13 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
       </div>
       {filterOpen && (
         <div className="mt-3 rounded-lg bg-card p-4 shadow-card">
+          {rooms.length > 0 && (<>
+            <p className="text-[13px] font-bold">Ruangan</p>
+            <div role="radiogroup" aria-label="Ruangan" className="mt-2 mb-3 flex flex-wrap gap-2">
+              <button role="radio" aria-checked={!roomId} onClick={() => setRoomId(null)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", !roomId ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2")}>Semua</button>
+              {rooms.map((r) => <button key={r.id} role="radio" aria-checked={roomId === r.id} onClick={() => setRoomId(roomId === r.id ? null : r.id)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", roomId === r.id ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2")}>{r.name}</button>)}
+            </div>
+          </>)}
           <p className="text-[13px] font-bold">Status stok</p>
           <div role="radiogroup" aria-label="Status stok" className="mt-2 flex flex-wrap gap-2">
             {([["all", "Semua"], ["low", "Menipis / habis"], ["out", "Habis"]] as const).map(([v, label]) => <button key={v} role="radio" aria-checked={status === v} onClick={() => setStatus(v)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", status === v ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2")}>{label}</button>)}
@@ -97,21 +109,6 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
         </div>
       )}
 
-      <div role="tablist" aria-label="Rooms" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        <button role="tab" aria-selected={!roomId} onClick={() => setRoomId(null)} className={cn("h-[38px] shrink-0 rounded-full px-4 text-[13px] font-semibold", !roomId ? "bg-brand-accent text-on-accent shadow-float" : "bg-card text-ink-2")}>All ({items.length})</button>
-        {rooms.map((r) => {
-          const Icon = roomIcon(r.category ?? r.name); const on = roomId === r.id;
-          return <button key={r.id} role="tab" aria-selected={on} onClick={() => setRoomId(on ? null : r.id)} className={cn("inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold", on ? "bg-brand-accent text-on-accent shadow-float" : "bg-card text-ink-2")}><Icon className="size-4" aria-hidden />{r.name}</button>;
-        })}
-      </div>
-
-      {low.length > 0 && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg bg-peach/60 p-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-card text-peach-strong"><AlertTriangle className="size-5" aria-hidden /></span>
-          <div className="flex-1"><p className="text-sm font-bold">{low.length} {low.length === 1 ? "item" : "items"} running low</p><p className="text-[11px] text-ink-2">Needs restocking soon</p></div>
-          {canManage ? <Button variant="warning" size="sm" disabled={restocking} onClick={restock}>{restocking ? "Adding…" : "Restock List"}</Button> : <Link href="/grocery" className="text-xs font-bold text-brand">Lihat belanja</Link>}
-        </div>
-      )}
       {error && <p role="alert" className="mt-3 text-xs font-semibold text-danger">{error}</p>}
 
       {items.length === 0 ? (
@@ -123,19 +120,18 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
           {list.map((i) => {
-            const s = stockOf(i); const Icon = (i.location && locIcon[i.location]) || Package; const room = rooms.find((r) => r.id === i.roomId);
+            const s = stockOf(i); const Icon = (i.location && locIcon[i.location]) || Package;
             return (
-              <li key={i.id} className="flex items-center gap-3 rounded-lg bg-card p-3.5 shadow-card">
-                <span aria-hidden className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-md", s === "in_stock" ? "bg-mint/50 text-brand" : "bg-peach/60 text-peach-strong")}><Icon className="size-5" /></span>
+              <li key={i.id} className="flex items-center gap-3 rounded-xl bg-card p-3.5 shadow-card">
+                <span aria-hidden className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-canvas text-ink-3"><Icon className="size-5" /></span>
                 <div className="min-w-0 flex-1">
-                  {canManage ? <button onClick={() => setSheet(i)} className="text-left text-[15px] leading-5 font-semibold">{i.name}</button> : <span className="block text-[15px] leading-5 font-semibold">{i.name}</span>}
+                  {canManage ? <button onClick={() => setSheet(i)} className="text-left text-[17px] leading-6 font-medium">{i.name}</button> : <span className="block text-[17px] leading-6 font-medium">{i.name}</span>}
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-[11px] text-ink-2">{i.location ?? "—"}{i.unit ? ` • ${i.unit}` : ""}</span>
-                    {s !== "in_stock" && <Badge tone={s === "low" ? "peach" : "danger"}>{s === "low" ? "Low Stock" : "Out of Stock"}</Badge>}
+                    <span className="text-sm text-ink-2">{i.location ?? "—"}</span>
+                    {s !== "in_stock" && <span className="inline-flex items-center rounded-full bg-alert-chip px-2.5 py-0.5 text-xs font-semibold text-alert-text">{s === "low" ? "Low Stock" : "Out of Stock"}</span>}
                   </div>
-                  {room && <span className="mt-1 inline-block rounded-full bg-periwinkle px-2 py-0.5 text-[10px] font-semibold text-ink-2">{room.name}</span>}
                 </div>
-                {canManage ? <Stepper label={`${i.name} quantity`} value={i.quantity} disabled={busyId === i.id} onChange={(v) => adjust(i, v)} /> : <span className="text-sm font-bold tabular-nums">{i.quantity}</span>}
+                {canManage ? <Stepper plain label={`${i.name} quantity`} value={i.quantity} disabled={busyId === i.id} onChange={(v) => adjust(i, v)} /> : <span className="text-base font-medium tabular-nums">{i.quantity}</span>}
               </li>
             );
           })}
