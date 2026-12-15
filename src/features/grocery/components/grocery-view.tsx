@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, PenLine, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, PenLine, Plus, Share2, ShoppingCart, Trash2 } from "lucide-react";
 import { Badge } from "@/components/shared/badge";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { SwipeAction, SwipeCard } from "@/components/ui/swipe-card";
+import { useOrigin } from "@/lib/use-origin";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
+import { groceryActivityNote, groceryShareText, whatsappUrl } from "../share";
 import { SOURCE_LABEL, type GroceryItem } from "../types";
 import { GroceryItemSheet } from "./item-sheet";
 import { PurchaseSheet } from "./purchase-sheet";
@@ -17,6 +20,7 @@ const tone = { inventory: "peach", meal: "teal", manual: "periwinkle" } as const
 /** Grocery list (PRD §8; no Figma frame exists, so it reuses the Inventory/Activity patterns). Items come from Inventory, Meal Plan or manual input. */
 export function GroceryView({ householdId, initial, canManage }: { householdId: string; initial: GroceryItem[]; canManage: boolean }) {
   const router = useRouter();
+  const origin = useOrigin();
   const [items, setItems] = useState(initial);
   const [sheet, setSheet] = useState<null | "new" | GroceryItem>(null);
   const [buying, setBuying] = useState<GroceryItem | null>(null);
@@ -72,6 +76,10 @@ export function GroceryView({ householdId, initial, canManage }: { householdId: 
       <header className="relative flex h-10 items-center">
         <button aria-label="Kembali" onClick={() => router.push("/inventory")} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-sunken"><ArrowLeft className="size-6" aria-hidden /></button>
         <h1 className="absolute inset-x-12 text-center text-[17px] font-bold tracking-[-0.425px]">Daftar Belanja</h1>
+        <span className="flex-1" />
+        {open.length === 0
+          ? <span aria-disabled aria-label="Bagikan via WhatsApp (tidak ada barang)" className="inline-flex size-10 items-center justify-center text-ink-3"><Share2 className="size-6" aria-hidden /></span>
+          : <a href={whatsappUrl(groceryShareText(items, origin ? `${origin}/grocery` : undefined))} target="_blank" rel="noopener noreferrer" aria-label="Bagikan via WhatsApp" className="inline-flex size-10 items-center justify-center rounded-full hover:bg-sunken"><Share2 className="size-6" aria-hidden /></a>}
       </header>
 
       <section className="mt-4 flex items-center gap-3 rounded-lg bg-card p-4 shadow-card" aria-label="Ringkasan belanja">
@@ -107,6 +115,9 @@ export function GroceryView({ householdId, initial, canManage }: { householdId: 
         </>
       )}
 
+      {canManage && open.length > 0 && (
+        <Link href={`/activity-plan/new?${new URLSearchParams({ title: "Belanja", note: groceryActivityNote(items) })}`} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-mint/40 text-sm font-bold text-brand"><CalendarPlus className="size-5" aria-hidden />Jadwalkan belanja di Activity</Link>
+      )}
       {canManage && <button onClick={() => setSheet("new")} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-sunken text-sm font-bold text-ink"><Plus className="size-5 text-brand" aria-hidden />Tambah Item</button>}
 
       {sheet && (
