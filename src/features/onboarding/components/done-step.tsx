@@ -9,6 +9,7 @@ import { Badge } from "@/components/shared/badge";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { seedRoutines } from "@/features/activity/seed";
+import { seedBabyRoutines } from "@/features/activity/baby-routines";
 import { useOnboarding } from "../context";
 
 export function DoneStep() {
@@ -38,6 +39,8 @@ export function DoneStep() {
         birth_date: k.dob || null, gender: k.gender || null, school_status: k.school || null, school_notes: k.schedule || null,
       }))));
       if (state.inventory.mode === "manual" && state.inventory.manual.length) await run(supabase.from("inventory_items").insert(state.inventory.manual.map((name) => ({ household_id: hh.id, name, quantity: 1 }))));
+      // Babies (under 12 months) get an age-matched routine in the Kids Room (created if the family skipped that area). Non-fatal.
+      for (const k of state.kids) { try { await seedBabyRoutines(supabase, hh.id, { name: k.name, birthDate: k.dob || null }); } catch { /* ignore */ } }
       // Suggested routine per room. Non-fatal: the Activity screen offers to load it again if this fails.
       try { await seedRoutines(supabase, hh.id, createdRooms); } catch { /* ignore */ }
       update({ saved: true });

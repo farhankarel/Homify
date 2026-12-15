@@ -7,6 +7,7 @@ import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-shee
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-picker";
 import { GENDERS, SCHOOLS } from "@/features/onboarding/data";
+import { seedBabyRoutines } from "@/features/activity/baby-routines";
 import { createClient } from "@/lib/supabase/client";
 import type { Role } from "@/features/activity/types";
 import { ASSIGNABLE_ROLES, ROLE_LABEL } from "../roles";
@@ -48,8 +49,9 @@ export function AddMemberSheet({ householdId, onClose, onAdded }: { householdId:
       household_id: householdId, display_name: name.trim().slice(0, 40), role,
       ...(child ? { birth_date: dob || null, gender: gender || null, school_status: school || null, school_notes: notes.trim().slice(0, 300) || null } : {}),
     });
+    if (error) { setBusy(false); setError("Couldn't add the member. Please try again."); return; }
+    if (child && dob) { try { await seedBabyRoutines(createClient(), householdId, { name, birthDate: dob }); } catch { /* the member is saved; routines are optional */ } }
     setBusy(false);
-    if (error) { setError("Couldn't add the member. Please try again."); return; }
     router.refresh(); onAdded?.(); onClose();
   }
   return (
