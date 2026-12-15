@@ -63,7 +63,11 @@ export const CATALOG: CatalogItem[] = [
     ["Sabun Mandi Batang (Lifebuoy/Lux)", "pcs"], ["Sabun Mandi Cair", "bottle"], ["Sampo", "bottle"], ["Kondisioner", "bottle"], ["Pasta Gigi", "pcs"], ["Sikat Gigi", "pcs"], ["Obat Kumur", "bottle"],
     ["Sabun Cuci Tangan", "bottle"], ["Hand Sanitizer", "bottle"], ["Deodoran", "pcs"], ["Body Lotion", "bottle"], ["Tisu Toilet", "pack"], ["Tisu Wajah", "pack"], ["Pembalut", "pack"], ["Pencukur", "pack"], ["Cotton Bud", "box"],
   ]),
-  ...group("Bayi & Anak", "Kids Room", "Shelf", [
+  ...group("Kids & Baby", "Kids Room", "Cabinet", [
+    ["Jumper Newborn", "pcs"], ["Baju Lengan Panjang Bayi", "pcs"], ["Celana Panjang Bayi", "pcs"], ["Sleepsuit", "pcs"], ["Baju Pulang Bayi", "pcs"], ["Singlet Bayi", "pcs"],
+    ["Kaos Kaki Bayi", "pcs"], ["Sarung Tangan Bayi", "pcs"], ["Topi Bayi", "pcs"], ["Bedong", "pcs"], ["Swaddle Blanket", "pcs"],
+  ]),
+  ...group("Kids & Baby", "Kids Room", "Shelf", [
     ["Susu Formula", "box"], ["Popok Bayi", "pack"], ["Tisu Basah", "pack"], ["Bubur Bayi", "box"], ["Minyak Telon", "bottle"], ["Bedak Bayi", "pcs"], ["Sabun Bayi", "bottle"], ["Botol Susu", "pcs"],
   ]),
   ...group("Kesehatan & P3K", "Other", "Cabinet", [
