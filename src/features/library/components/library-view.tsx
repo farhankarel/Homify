@@ -16,9 +16,9 @@ import { Thumb } from "./thumb";
 export function LibraryView({ householdId, userId, initial, folders: initialFolders, today, canManage, openNew }: { householdId: string; userId: string; initial: LibraryItem[]; folders: Folder[]; today: string; canManage: boolean; openNew?: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | null>(null); // built-in folder (= category)
   const [folders, setFolders] = useState(initialFolders);
-  const [folderId, setFolderId] = useState<string | null>(null);
+  const [folderId, setFolderId] = useState<string | null>(null); // custom folder
   const [folderSheet, setFolderSheet] = useState<null | "new" | LibraryItem>(null);
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
@@ -26,7 +26,7 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
   useEffect(() => { if (openNew) window.history.replaceState(null, "", "/articles"); }, [openNew]); // drop ?add=1 so a refresh does not reopen the sheet
 
   const needle = q.trim().toLowerCase();
-  const filtered = items.filter((i) => (!category || i.category === category) && (!folderId || i.folderId === folderId) && (!needle || [i.title, i.notes ?? "", ...i.tags].some((s) => s.toLowerCase().includes(needle))));
+  const filtered = items.filter((i) => (!category || (i.category === category && !i.folderId)) && (!folderId || i.folderId === folderId) && (!needle || [i.title, i.notes ?? "", ...i.tags].some((s) => s.toLowerCase().includes(needle))));
   const list = all || category || folderId || needle ? filtered : filtered.slice(0, 3);
 
   return (
@@ -41,30 +41,38 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
         <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search library" placeholder="Search recipes, ideas, tutorials…" className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
       </label>
 
-      <ul className="mt-4 grid grid-cols-2 gap-3">
+      <ul aria-label="Folder" className="mt-4 grid grid-cols-2 gap-3">
         {CATEGORIES.map((c) => {
           const Icon = c.icon; const on = category === c.name;
           return (
             <li key={c.name}>
-              <button aria-pressed={on} onClick={() => setCategory(on ? null : c.name)} className={cn("flex h-[124px] w-full flex-col justify-between rounded-lg bg-card p-3.5 text-left shadow-card ring-2 transition", on ? "ring-brand" : "ring-transparent")}>
+              <button aria-pressed={on} onClick={() => { setCategory(on ? null : c.name); setFolderId(null); }} className={cn("flex h-[124px] w-full flex-col justify-between rounded-lg bg-card p-3.5 text-left shadow-card ring-2 transition", on ? "ring-brand" : "ring-transparent")}>
                 <span className={cn("inline-flex size-10 items-center justify-center rounded-md", { mint: "bg-mint/50 text-on-mint", periwinkle: "bg-periwinkle text-ink-2", teal: "bg-teal/50 text-on-teal", peach: "bg-peach/60 text-peach-strong" }[c.tone as "mint" | "periwinkle" | "teal" | "peach"])}><Icon className="size-5" aria-hidden /></span>
                 <span><span className="block text-[15px] font-bold">{c.name}</span><span className="block text-[11px] text-ink-2">{c.hint}</span></span>
               </button>
             </li>
           );
         })}
+        {folders.map((f, n) => {
+          const on = folderId === f.id; const count = items.filter((i) => i.folderId === f.id).length;
+          return (
+            <li key={f.id}>
+              <button aria-pressed={on} onClick={() => { setFolderId(on ? null : f.id); setCategory(null); }} className={cn("flex h-[124px] w-full flex-col justify-between rounded-lg bg-card p-3.5 text-left shadow-card ring-2 transition", on ? "ring-brand" : "ring-transparent")}>
+                <span className={cn("inline-flex size-10 items-center justify-center rounded-md", ["bg-lavender text-on-lavender", "bg-mint/50 text-on-mint", "bg-peach/60 text-peach-strong", "bg-teal/50 text-on-teal", "bg-periwinkle text-ink-2"][n % 5])}><FolderIcon className="size-5" aria-hidden /></span>
+                <span><span className="block truncate text-[15px] font-bold">{f.name}</span><span className="block text-[11px] text-ink-2">{count} {count === 1 ? "item" : "items"}</span></span>
+              </button>
+            </li>
+          );
+        })}
+        {canManage && (
+          <li>
+            <button onClick={() => setFolderSheet("new")} className="flex h-[124px] w-full flex-col items-start justify-between rounded-lg border-2 border-dashed border-outline/50 p-3.5 text-left">
+              <span className="inline-flex size-10 items-center justify-center rounded-md bg-sunken text-brand"><FolderPlus className="size-5" aria-hidden /></span>
+              <span><span className="block text-[15px] font-bold">Folder baru</span><span className="block text-[11px] text-ink-2">Kelompokkan ide kamu</span></span>
+            </button>
+          </li>
+        )}
       </ul>
-
-      <div className="mt-5 flex items-baseline justify-between"><h2 className="text-[15px] font-bold">Folder</h2>{canManage && <button onClick={() => setFolderSheet("new")} className="inline-flex items-center gap-1 text-xs font-bold text-brand"><FolderPlus className="size-4" aria-hidden />Folder baru</button>}</div>
-      <div role="group" aria-label="Folder" className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        <button aria-pressed={folderId === null} onClick={() => setFolderId(null)} className={cn("h-9 shrink-0 rounded-full px-4 text-[13px] font-semibold", folderId === null ? "bg-brand text-white" : "bg-card text-ink-2 shadow-card")}>Semua</button>
-        {folders.map((f) => (
-          <button key={f.id} aria-pressed={folderId === f.id} onClick={() => setFolderId(folderId === f.id ? null : f.id)} className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold", folderId === f.id ? "bg-brand text-white" : "bg-card text-ink-2 shadow-card")}>
-            <FolderIcon className="size-4" aria-hidden />{f.name}<span className="text-[11px] opacity-70">{items.filter((i) => i.folderId === f.id).length}</span>
-          </button>
-        ))}
-        {folders.length === 0 && <p className="self-center text-xs text-ink-3">Belum ada folder.</p>}
-      </div>
 
       <div className="mt-5 flex items-baseline justify-between">
         <h2 className="text-lg font-bold tracking-[-0.45px]">{folderId ? folders.find((f) => f.id === folderId)?.name : category ?? "Recently Saved"}</h2>
@@ -85,7 +93,7 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
             return (
               <li key={i.id} className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card">
                 <Link href={`/articles/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Open ${i.title}`}>
-                  <Thumb platform={i.platform} category={i.category} className="size-20 shrink-0 rounded-md" />
+                  <Thumb platform={i.platform} category={i.category} src={i.thumbnail} className="size-20 shrink-0 rounded-md" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] leading-5 font-bold">{i.title}</span>
                     <span className="block truncate text-xs text-ink-2">{[i.platform, cat?.name ?? i.category].filter(Boolean).join(" · ")}</span>
@@ -110,9 +118,9 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
           <Button size="lg" full onClick={() => setSaving(true)}><Plus className="size-5" aria-hidden />Save New Inspiration</Button>
         </div>
       )}
-      {saving && <SaveSheet householdId={householdId} userId={userId} folderId={folderId} existing={items} onClose={() => setSaving(false)} onSaved={(i) => { setItems((p) => [i, ...p]); setSaving(false); }} />}
-      {folderSheet && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={folderSheet === "new" ? undefined : { id: folderSheet.id, folderId: folderSheet.folderId }} onClose={() => setFolderSheet(null)}
-        onCreated={(f) => setFolders((p) => [...p, f])} onMoved={(fid) => { const id = (folderSheet as LibraryItem).id; setItems((p) => p.map((x) => (x.id === id ? { ...x, folderId: fid } : x))); }} />}
+      {saving && <SaveSheet householdId={householdId} userId={userId} folderId={folderId} defaultCategory={category} existing={items} onClose={() => setSaving(false)} onSaved={(i) => { setItems((p) => [i, ...p]); setSaving(false); }} />}
+      {folderSheet && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={folderSheet === "new" ? undefined : { id: folderSheet.id, folderId: folderSheet.folderId, category: folderSheet.category }} onClose={() => setFolderSheet(null)}
+        onCreated={(f) => setFolders((p) => [...p, f])} onMoved={(fid, cat) => { const id = (folderSheet as LibraryItem).id; setItems((p) => p.map((x) => (x.id === id ? { ...x, folderId: fid, category: cat } : x))); }} />}
     </main>
   );
 }

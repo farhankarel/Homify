@@ -9,25 +9,29 @@ import { cn } from "@/lib/utils/cn";
 import { CATEGORIES, FIELD_LABELS, PLATFORMS, detectPlatform, validUrl, type Platform } from "../options";
 import { parseIngredient, splitLines } from "../parse";
 import { Thumb } from "./thumb";
+import type { Detail } from "../data";
 import type { LibraryItem } from "../types";
 
 const field = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-brand";
 
 /** Figma "Save New Inspiration" (Recipes / Kids Learning variants, same layout for all categories). Platform comes from the link host; the title is auto-detected from the link (best effort). Ingredients and steps are typed, one per line. */
-export function SaveSheet({ householdId, userId, folderId = null, existing, onSaved, onClose }: { householdId: string; userId: string; folderId?: string | null; existing: LibraryItem[]; onSaved: (i: LibraryItem) => void; onClose: () => void }) {
-  const [url, setUrl] = useState("");
-  const [platform, setPlatform] = useState<Platform | null>(null);
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<string>(CATEGORIES[0].name);
-  const [tags, setTags] = useState<string[]>([]);
+export function SaveSheet({ householdId, userId, folderId = null, defaultCategory, existing, editing, onSaved, onClose }: { householdId: string; userId: string; folderId?: string | null; defaultCategory?: string | null; existing: LibraryItem[]; editing?: { item: LibraryItem; detail: Detail }; onSaved: (i: LibraryItem, detail?: Detail) => void; onClose: () => void }) {
+  const edit = editing?.item;
+  const editUrl = edit?.sourceUrl ?? null;
+  const [url, setUrl] = useState(edit?.sourceUrl ?? "");
+  const [platform, setPlatform] = useState<Platform | null>(edit?.platform && (PLATFORMS as readonly string[]).includes(edit.platform) ? (edit.platform as Platform) : null);
+  const [title, setTitle] = useState(edit?.title ?? "");
+  const [category, setCategory] = useState<string>(edit?.category ?? (CATEGORIES.some((c) => c.name === defaultCategory) ? defaultCategory! : CATEGORIES[0].name));
+  const [tags, setTags] = useState<string[]>(edit?.tags ?? []);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
-  const [ingredients, setIngredients] = useState("");
-  const [steps, setSteps] = useState("");
-  const [servings, setServings] = useState<number | null>(null);
-  const [notes, setNotes] = useState("");
+  const [ingredients, setIngredients] = useState(editing ? editing.detail.ingredients.map((g) => g.text).join("\n") : "");
+  const [steps, setSteps] = useState(editing ? editing.detail.steps.join("\n") : "");
+  const [servings, setServings] = useState<number | null>(edit?.servings ?? null);
+  const [notes, setNotes] = useState(edit?.notes ?? "");
   const [detecting, setDetecting] = useState(false);
   const [autoTitle, setAutoTitle] = useState<string | null>(null);
-  const typedTitle = useRef(false);
+  const [image, setImage] = useState<string | null>(edit?.thumbnail ?? null); // thumbnail of the link
+  const typedTitle = useRef(!!edit); // never overwrite a title the user already has
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,20 +43,20 @@ export function SaveSheet({ householdId, userId, folderId = null, existing, onSa
 
   // Best-effort title detection. A miss never blocks saving: the title stays typeable.
   useEffect(() => {
-    if (!urlOk) return;
+    if (!urlOk || (editUrl && url.trim() === editUrl)) return; // editing: only re-detect when the link changes
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
-      setDetecting(true); setAutoTitle(null);
+      setDetecting(true); setAutoTitle(null); setImage(null);
       try {
         const res = await fetch(`/api/link-title?url=${encodeURIComponent(url.trim())}`, { signal: ctrl.signal });
-        const j = (await res.json()) as { title: string | null };
-        setAutoTitle(j.title);
+        const j = (await res.json()) as { title: string | null; image?: string | null };
+        setAutoTitle(j.title); setImage(j.image ?? null);
         if (j.title && !typedTitle.current) setTitle(j.title);
       } catch { /* aborted or offline: manual title */ }
       if (!ctrl.signal.aborted) setDetecting(false);
     }, 600);
     return () => { clearTimeout(t); ctrl.abort(); };
-  }, [url, urlOk]);
+  }, [url, urlOk, editUrl]);
 
   async function paste() {
     try { const t = (await navigator.clipboard.readText()).trim(); if (t) { setUrl(t); setPlatform(null); } } catch { /* clipboard blocked: type it */ }
@@ -66,20 +70,33 @@ export function SaveSheet({ householdId, userId, folderId = null, existing, onSa
   async function save() {
     if (!valid || busy) return;
     const clean = url.trim();
-    if (existing.some((i) => i.sourceUrl === clean)) { setError("This link is already in your library."); return; }
+    if (existing.some((i) => i.sourceUrl === clean && i.id !== edit?.id)) { setError("This link is already in your library."); return; }
     setBusy(true); setError(null);
-    const row = { household_id: householdId, title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, servings, folder_id: folderId, created_by: userId };
-    const { data, error } = await createClient().from("contents").insert(row).select("id, created_at").single();
-    if (error) { setError("Couldn't save to your library. Please try again."); setBusy(false); return; }
-    const ing = splitLines(ingredients).slice(0, 60).map(parseIngredient).map((p, i) => ({ content_id: data.id, position: i, text: p.text, name: p.name.slice(0, 120), quantity: p.quantity, unit: p.unit }));
-    const stp = splitLines(steps).slice(0, 60).map((t, i) => ({ content_id: data.id, position: i, instruction: t.slice(0, 600) }));
-    const [a, b] = await Promise.all([ing.length ? createClient().from("content_ingredients").insert(ing) : null, stp.length ? createClient().from("content_steps").insert(stp) : null]);
+    const supabase = createClient();
+    const fields = { title: title.trim().slice(0, 120), source_url: clean, platform: shown ?? "Website", category, tags, description: notes.trim().slice(0, 1000) || null, servings, thumbnail_url: image };
+    let id: string; let createdAt: string; let fid = folderId;
+    if (edit) {
+      const { error } = await supabase.from("contents").update(fields).eq("id", edit.id);
+      if (error) { setError("Couldn't save your changes. Please try again."); setBusy(false); return; }
+      id = edit.id; createdAt = edit.createdAt; fid = edit.folderId;
+      await Promise.all([supabase.from("content_ingredients").delete().eq("content_id", id), supabase.from("content_steps").delete().eq("content_id", id)]);
+    } else {
+      const { data, error } = await supabase.from("contents").insert({ household_id: householdId, ...fields, folder_id: folderId, created_by: userId }).select("id, created_at").single();
+      if (error) { setError("Couldn't save to your library. Please try again."); setBusy(false); return; }
+      id = data.id as string; createdAt = data.created_at as string;
+    }
+    const parsed = splitLines(ingredients).slice(0, 60).map(parseIngredient);
+    const ing = parsed.map((p, i) => ({ content_id: id, position: i, text: p.text, name: p.name.slice(0, 120), quantity: p.quantity, unit: p.unit }));
+    const stpText = splitLines(steps).slice(0, 60).map((t) => t.slice(0, 600));
+    const stp = stpText.map((t, i) => ({ content_id: id, position: i, instruction: t }));
+    const [a, b] = await Promise.all([ing.length ? supabase.from("content_ingredients").insert(ing) : null, stp.length ? supabase.from("content_steps").insert(stp) : null]);
     if (a?.error || b?.error) setError("Saved, but the ingredients or steps couldn't be stored. Open the item to check.");
-    onSaved({ id: data.id, title: row.title, sourceUrl: clean, platform: row.platform, category, tags, notes: row.description, servings, folderId, createdAt: data.created_at });
+    onSaved({ id, title: fields.title, sourceUrl: clean, platform: fields.platform, category, tags, notes: fields.description, servings, folderId: fid, thumbnail: image, createdAt },
+      { ingredients: parsed.map((p) => ({ text: p.text, name: p.name, quantity: p.quantity, unit: p.unit })), steps: stpText });
   }
 
   return (
-    <BottomSheet title="Save New Inspiration" onClose={onClose}>
+    <BottomSheet title={edit ? "Edit Inspiration" : "Save New Inspiration"} onClose={onClose}>
       <SheetBody>
         <p className="text-[13px] font-bold">Category</p>
         <div role="radiogroup" aria-label="Category" className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
@@ -106,10 +123,10 @@ export function SaveSheet({ householdId, userId, folderId = null, existing, onSa
 
         {urlOk && (
           <div aria-live="polite" className="mt-4 flex items-center gap-3 rounded-lg bg-mint/30 p-3 ring-1 ring-brand/15">
-            <Thumb platform={shown} category={category} className="size-14 shrink-0 rounded-md" />
+            <Thumb platform={shown} category={category} src={image} className="size-14 shrink-0 rounded-md" />
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-bold">{detecting ? "Detecting title…" : autoTitle ?? "Title not detected"}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2">{autoTitle && <Sparkles className="size-3 text-brand" aria-hidden />}{shown}{autoTitle ? " • Auto-detected" : !detecting ? " • Type the title below" : ""}</p>
+              <p className="truncate text-[13px] font-bold">{detecting ? "Detecting title…" : autoTitle ?? (edit ? edit.title : "Title not detected")}</p>
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2">{autoTitle && <Sparkles className="size-3 text-brand" aria-hidden />}{shown}{autoTitle ? " • Auto-detected" : !detecting ? " • Type the title below" : ""}{image ? " • Thumbnail" : ""}</p>
             </div>
           </div>
         )}
@@ -138,7 +155,7 @@ export function SaveSheet({ householdId, userId, folderId = null, existing, onSa
         <textarea id="lib-notes" value={notes} maxLength={1000} rows={3} onChange={(e) => setNotes(e.target.value)} placeholder="Add personal notes, tips, or family preferences…" className={`${field} mt-2 resize-none`} />
         {error && <p role="alert" className="mt-3 text-xs font-semibold text-danger">{error}</p>}
       </SheetBody>
-      <SheetFooter><Button size="lg" full disabled={!valid || busy} onClick={save}>{busy ? "Saving…" : "Save to Library"}</Button></SheetFooter>
+      <SheetFooter><Button size="lg" full disabled={!valid || busy} onClick={save}>{busy ? "Saving…" : edit ? "Save Changes" : "Save to Library"}</Button></SheetFooter>
     </BottomSheet>
   );
 }

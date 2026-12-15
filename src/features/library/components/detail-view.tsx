@@ -13,6 +13,7 @@ import { FolderSheet } from "./folder-sheet";
 import type { Detail } from "../data";
 import { AddMealSheet } from "@/features/meal/components/add-sheet";
 import type { RecipeOption } from "@/features/meal/types";
+import { SaveSheet } from "./save-sheet";
 import { Thumb } from "./thumb";
 
 export function DetailView({ item, detail, folders: initialFolders, saved, canManage, householdId, userId, today }: { item: LibraryItem; detail: Detail; folders: Folder[]; userId: string; saved: string; canManage: boolean; householdId: string; today: string }) {
@@ -26,11 +27,13 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
   const [folders, setFolders] = useState(initialFolders);
   const [folderId, setFolderId] = useState(item.folderId);
   const [moving, setMoving] = useState(false);
+  const [editingItem, setEditingItem] = useState(false);
+  const [category, setCategory] = useState(item.category);
   const folder = folders.find((f) => f.id === folderId);
+  const cat = categoryOf(category);
   const recipe: RecipeOption = { id: item.id, title: item.title, servings: item.servings, ingredients: detail.ingredients };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cat = categoryOf(item.category);
 
   async function share() {
     if (!item.sourceUrl) return;
@@ -64,28 +67,28 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
       <main className="mt-2 flex flex-col gap-4 px-4">
         <section className="overflow-hidden rounded-lg bg-card shadow-card">
           <div className="relative">
-            <Thumb platform={item.platform} category={item.category} className="h-52 w-full" />
-            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-bold shadow-card"><span aria-hidden className="size-1.5 rounded-full bg-ink" />{[item.platform, cat?.name ?? item.category].filter(Boolean).join(" • ")}</span>
+            <Thumb platform={item.platform} category={category} src={item.thumbnail} className="h-52 w-full" />
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-bold shadow-card"><span aria-hidden className="size-1.5 rounded-full bg-ink" />{[item.platform, cat?.name ?? category].filter(Boolean).join(" • ")}</span>
             <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white"><Users className="size-3" aria-hidden />Family Library</span>
           </div>
           <div className="flex flex-col gap-3 p-4">
             <h2 className="text-xl leading-7 font-bold tracking-[-0.5px]">{item.title}</h2>
             <p className="text-xs text-ink-2">{saved}</p>
             {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-sunken px-4 text-xs font-bold">Open Original Link<ArrowUpRight className="size-3.5" aria-hidden /></a>}
-            {canManage || folder ? <button disabled={!canManage} onClick={() => setMoving(true)} className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-mint/40 px-4 text-xs font-bold text-on-mint"><FolderIcon className="size-3.5" aria-hidden />{folder ? folder.name : "Pindahkan ke folder"}</button> : null}
+            {canManage || folder ? <button disabled={!canManage} onClick={() => setMoving(true)} className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-mint/40 px-4 text-xs font-bold text-on-mint"><FolderIcon className="size-3.5" aria-hidden />{folder ? folder.name : cat?.name ?? "Pindahkan ke folder"}</button> : null}
             {item.tags.length > 0 && <ul className="flex flex-wrap gap-2">{item.tags.map((t) => <li key={t} className="rounded-full bg-peach/60 px-3 py-1 text-xs font-semibold text-peach-strong">#{t}</li>)}</ul>}
           </div>
         </section>
 
         {detail.ingredients.length > 0 && (
           <section aria-labelledby="ing-h" className="rounded-lg bg-card p-4 shadow-card">
-            <h2 id="ing-h" className="text-[15px] font-bold">{item.category === "Parenting" ? "Prepared" : "Ingredients"}{item.servings ? <span className="ml-2 rounded-full bg-mint/60 px-2 py-0.5 text-[11px] font-bold text-on-mint">{item.servings} Porsi</span> : null}</h2>
+            <h2 id="ing-h" className="text-[15px] font-bold">{category === "Parenting" ? "Prepared" : "Ingredients"}{item.servings ? <span className="ml-2 rounded-full bg-mint/60 px-2 py-0.5 text-[11px] font-bold text-on-mint">{item.servings} Porsi</span> : null}</h2>
             <ul className="mt-3 flex flex-col gap-2">{detail.ingredients.map((g, i) => <li key={i} className="flex items-start gap-2 rounded-md bg-canvas-alt px-3 py-2.5 text-[13px] leading-5"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" />{g.text}</li>)}</ul>
           </section>
         )}
         {detail.steps.length > 0 && (
           <section aria-labelledby="steps-h" className="rounded-lg bg-card p-4 shadow-card">
-            <h2 id="steps-h" className="text-[15px] font-bold">{item.category === "Parenting" ? "Key points" : "Steps"}</h2>
+            <h2 id="steps-h" className="text-[15px] font-bold">{category === "Parenting" ? "Key points" : "Steps"}</h2>
             <ol className="mt-3 flex flex-col gap-3">{detail.steps.map((t, i) => <li key={i} className="flex items-start gap-3 text-[13px] leading-5"><span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-mint/60 text-xs font-bold text-on-mint">{i + 1}</span><span className="pt-0.5">{t}</span></li>)}</ol>
           </section>
         )}
@@ -109,15 +112,16 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
 
       {canManage && (
         <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] border-t border-outline/20 bg-white/90 px-4 py-3 backdrop-blur">
-          <div className="flex gap-3"><Button href={`/activity-plan/new?content=${item.id}`} variant="tonal" size="lg" full>+ Add to Activity</Button>{item.category === "Recipes" && <Button size="lg" full onClick={() => setPlanning(true)}>+ Add to Meal Plan</Button>}</div>
+          <div className="flex gap-3"><Button href={`/activity-plan/new?content=${item.id}`} variant="tonal" size="lg" full>+ Add to Activity</Button>{category === "Recipes" && <Button size="lg" full onClick={() => setPlanning(true)}>+ Add to Meal Plan</Button>}</div>
         </div>
       )}
 
-      {moving && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={{ id: item.id, folderId }} onClose={() => setMoving(false)} onCreated={(f) => setFolders((p) => [...p, f])} onMoved={setFolderId} />}
+      {moving && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={{ id: item.id, folderId, category }} onClose={() => setMoving(false)} onCreated={(f) => setFolders((p) => [...p, f])} onMoved={(fid, c) => { setFolderId(fid); setCategory(c); }} />}
       {planning && <AddMealSheet householdId={householdId} day={today} mode="library" recipes={[recipe]} recipe={recipe} onClose={() => setPlanning(false)} onSaved={(d) => router.push(`/meal-plan?d=${d}`)} />}
+      {editingItem && <SaveSheet householdId={householdId} userId={userId} existing={[]} editing={{ item: { ...item, category, folderId }, detail }} onClose={() => setEditingItem(false)} onSaved={() => { setEditingItem(false); router.refresh(); }} />}
       {menu && (
         <BottomSheet title="Options" onClose={() => setMenu(false)}>
-          <SheetBody><p className="text-sm text-ink-2">Delete “{item.title}” from your library? Activities that use it keep working, but lose the attached link.</p>{error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}</SheetBody>
+          <SheetBody><button onClick={() => { setMenu(false); setEditingItem(true); }} className="mb-4 flex w-full items-center gap-3 rounded-lg border border-outline/40 bg-canvas-alt p-3 text-left text-sm font-semibold"><PenLine className="size-5 text-brand" aria-hidden />Edit artikel</button><p className="text-sm text-ink-2">Delete “{item.title}” from your library? Activities that use it keep working, but lose the attached link.</p>{error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}</SheetBody>
           <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setMenu(false)}>Cancel</Button><Button variant="warning" size="lg" full disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Delete"}</Button></div></SheetFooter>
         </BottomSheet>
       )}
