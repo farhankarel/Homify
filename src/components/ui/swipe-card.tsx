@@ -50,6 +50,6 @@ export function SwipeCard({ children, actions, className, disabled }: { children
 export function SwipeAction({ label, onClick, tone, children }: { label: string; onClick: () => void; tone?: "danger"; children: React.ReactNode }) {
   return (
     <button data-swipe-ignore aria-label={label} onClick={onClick}
-      className={cn("flex w-11 items-center justify-center rounded-lg bg-card shadow-card", tone === "danger" ? "text-danger" : "text-ink-2")}>{children}</button>
+      className={cn("flex w-11 items-center justify-center rounded-lg bg-card shadow-card", tone === "danger" ? "text-danger" : "text-slate")}>{children}</button>
   );
 }

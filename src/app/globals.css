@@ -37,6 +37,12 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
   --color-progress-orange: #fe9b6c;
+  /* Activity / task card pills & chrome sampled from the Figma Activity frame */
+  --color-pill-green: #29a35b;
+  --color-pill-peach: #f8ece6;
+  --color-pill-orange: #ff905c;
+  --color-muted: #898e89;
+  --color-slate: #94a3b8;
   --color-outline: #bdcaba;
   --color-magenta: #e62cff;
 

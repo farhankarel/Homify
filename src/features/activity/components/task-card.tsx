@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, PenLine, Plus, Star, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/shared/avatar";
-import { Badge, type Tone } from "@/components/shared/badge";
+import type { Tone } from "@/components/shared/badge";
 import { SwipeAction, SwipeCard } from "@/components/ui/swipe-card";
 import { cn } from "@/lib/utils/cn";
 
-export type TaskCardData = { id: string; activityId: string; title: string; time: string | null; repeat?: string; repeatTone?: Tone; xp: number; done: boolean; assignees: string[] };
+export type TaskCardData = { id: string; activityId: string; title: string; time: string | null; repeat?: string; repeatTone?: Tone; xp: number; done: boolean; assignees: string[]; room?: string };
+
+const pill = "inline-flex items-center gap-0.5 rounded-full px-2.5 py-[3px] text-[11px] leading-3 font-medium";
 
 /**
  * One routine on a day (same card on Home and Activity): title, time / repeat / stars pills, assignee initials and the checklist box.
@@ -27,9 +29,10 @@ export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelet
             ? <Link href={`/activity-plan/${a.activityId}`} className={cn("block text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</Link>
             : <p className={cn("text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {a.time && <Badge tone="periwinkle" className="bg-sunken px-2.5 py-1 text-[11px] leading-3 font-semibold text-ink">{a.time}</Badge>}
-            {a.repeat && <Badge tone={a.repeatTone ?? "mint"} className="px-2.5 py-1 text-[11px] leading-3 font-semibold">{a.repeat}</Badge>}
-            <Badge tone="peach" className="gap-0.5 px-2.5 py-1 text-[11px] leading-3 font-semibold">+{a.xp}<Star className="size-2.5 fill-current" aria-label="bintang" /></Badge>
+            {a.time && <span className={cn(pill, "bg-canvas text-ink")}>{a.time}</span>}
+            {a.repeat && <span className={cn(pill, "bg-canvas text-pill-green")}>{a.repeat}</span>}
+            <span className={cn(pill, "bg-pill-peach text-pill-orange")}>+{a.xp}<Star className="size-2.5 fill-current" aria-label="bintang" /></span>
+            {a.room && <span className={cn(pill, "bg-canvas text-ink-2")}>{a.room}</span>}
           </div>
         </div>
         {a.assignees.length === 0 ? (
@@ -37,8 +40,8 @@ export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelet
         ) : (
           <>
             {canManage ? (
-              <button onClick={onAssign} aria-label={`Ditugaskan ke ${a.assignees.join(", ")}. Ubah`} className="flex shrink-0 -space-x-1">{a.assignees.map((n) => <Avatar key={n} initials={n} />)}</button>
-            ) : <span className="flex shrink-0 -space-x-1">{a.assignees.map((n) => <Avatar key={n} initials={n} />)}</span>}
+              <button onClick={onAssign} aria-label={`Ditugaskan ke ${a.assignees.join(", ")}. Ubah`} className="flex shrink-0 -space-x-2">{a.assignees.map((n) => <Avatar key={n} initials={n} tinted />)}</button>
+            ) : <span className="flex shrink-0 -space-x-2">{a.assignees.map((n) => <Avatar key={n} initials={n} tinted />)}</span>}
             <button role="checkbox" aria-checked={a.done} aria-label={`${a.title} — ${a.done ? "selesai, ketuk untuk batalkan" : "belum selesai"}`} disabled={busy} onClick={onToggle}
               className={cn("relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-white before:absolute before:-inset-2.5 before:content-['']", a.done ? "bg-brand-accent" : "bg-tint", busy && "opacity-50")}>
               {a.done && <Check className="size-4" strokeWidth={3} aria-hidden />}

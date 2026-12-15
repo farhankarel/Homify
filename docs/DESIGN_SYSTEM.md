@@ -522,3 +522,6 @@ Fixes:
 - Order: date switcher, "Today Activity" + "View all task", simplified star card ("0 / 200 ★", "-/- Done", bar; per-member stars removed), activity cards (title; time, frequency badge, +N★; Assign pill or avatars + checkbox), Rumah Anda, Today's Meals, Inventaris Rumah card (title + Lihat Inventaris, stock chips), Ideas for You.
 - Unassigned activities show the "+ Assign" pill (links to Activity) and no checkbox, so they can't be completed from Home until assigned.
 - Not built: the "8 items on cart / Rp 142.500 / Go Shopping" row (needs Grocery with prices) and the time chip on meal photos (meals have no time).
+
+## Activity page tokens (sampled from the Figma Activity frame)
+`pill-green #29a35b` (repeat pill text), `pill-peach #f8ece6` + `pill-orange #ff905c` (stars pill), `muted #898e89` (info text), `slate #94a3b8` (swipe edit icon). Avatars use tinted backgrounds (tint / peach / mint / periwinkle). Date switcher uses plain chevrons (no circle). Room chips: active `brand-accent`/`on-accent`, inactive white; 38px high. Filter (room + assignee) lives in a bottom sheet opened from a sliders button.
