@@ -17,7 +17,7 @@ import { RoomSheet } from "./room-sheet";
 
 export type FormInitial = {
   id?: string; title: string; note: string; roomId: string | null; startISO: string; rule: string | null;
-  assignedId: string | null; inventoryIds: string[]; link: ActivityLink | null; reward: number;
+  assignedIds: string[]; inventoryIds: string[]; link: ActivityLink | null; reward: number;
 };
 type Props = {
   mode: "new" | "edit"; householdId: string; userId: string; rooms: Room[]; members: Member[];
@@ -35,7 +35,7 @@ export function ActivityForm({ mode, householdId, userId, rooms: initialRooms, m
   const [roomId, setRoomId] = useState(initial.roomId);
   const [start, setStart] = useState(() => new Date(initial.startISO));
   const [rule, setRule] = useState(initial.rule);
-  const [assignedId, setAssignedId] = useState(initial.assignedId);
+  const [assignedIds, setAssignedIds] = useState(initial.assignedIds);
   const [invIds, setInvIds] = useState(initial.inventoryIds);
   const [link, setLink] = useState(initial.link);
   const [sheet, setSheet] = useState<null | "schedule" | "inventory" | "link" | "room">(null);
@@ -62,7 +62,7 @@ export function ActivityForm({ mode, householdId, userId, rooms: initialRooms, m
       }
       const row = {
         household_id: householdId, room_id: roomId, title: title.trim().slice(0, 120), description: note.trim().slice(0, 500) || null,
-        assigned_member_id: assignedId, start_at: start.toISOString(), recurrence_rule: rule, has_time: true, related_content_id: contentId,
+        assigned_member_ids: assignedIds, start_at: start.toISOString(), recurrence_rule: rule, has_time: true, related_content_id: contentId,
       };
       let id = initial.id;
       if (id) {
@@ -107,12 +107,12 @@ export function ActivityForm({ mode, householdId, userId, rooms: initialRooms, m
   const when = <span suppressHydrationWarning>{formatWhen(start)}</span>;
   const assign = (
     <div>
-      {edit && <p className="mb-2 text-[13px] font-semibold">Tugaskan ke:</p>}
-      <div role="radiogroup" aria-label="Tugaskan ke" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+      {edit && <p className="mb-2 text-[13px] font-semibold">Tugaskan ke: <span className="font-normal text-ink-3">(bisa lebih dari satu)</span></p>}
+      <div role="group" aria-label="Tugaskan ke (bisa lebih dari satu)" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
         {members.map((m) => {
-          const on = m.id === assignedId;
+          const on = assignedIds.includes(m.id);
           return (
-            <button key={m.id} role="radio" aria-checked={on} onClick={() => setAssignedId(on ? null : m.id)}
+            <button key={m.id} aria-pressed={on} onClick={() => setAssignedIds((p) => (on ? p.filter((x) => x !== m.id) : [...p, m.id]))}
               className={cn("inline-flex h-10 shrink-0 items-center gap-2 rounded-full border pr-4 pl-1.5 text-[13px] font-semibold", on ? "border-lavender bg-lavender text-on-lavender" : "border-outline/40 bg-card text-ink-2")}>
               <Avatar initials={initialOf(m.name)} className={on ? "size-7 bg-on-lavender text-white" : "size-7"} />{m.isMe && !edit ? m.name : m.name}
             </button>

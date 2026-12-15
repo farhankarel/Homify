@@ -66,12 +66,12 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
     if (error) { setError(error.code === "42501" ? "Aktivitas ini tidak ditugaskan kepada Anda." : "Gagal memperbarui aktivitas. Coba lagi."); return; }
     setOccs((p) => p.map((x) => (x.id === o.id ? { ...x, done: !o.done } : x)));
   }
-  async function assign(activityId: string, memberId: string | null) {
+  async function assign(activityId: string, memberIds: string[]) {
     setBusyId(activityId); setError(null);
-    const { error } = await createClient().from("activities").update({ assigned_member_id: memberId }).eq("id", activityId);
+    const { error } = await createClient().from("activities").update({ assigned_member_ids: memberIds }).eq("id", activityId);
     setBusyId(null);
     if (error) { setError("Gagal menugaskan. Coba lagi."); return; }
-    setOccs((p) => p.map((x) => (x.activityId === activityId ? { ...x, assignedId: memberId } : x)));
+    setOccs((p) => p.map((x) => (x.activityId === activityId ? { ...x, assignedIds: memberIds } : x)));
     setAssigning(null);
   }
   async function remove(activityId: string) {
@@ -87,18 +87,18 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
     setBusyId(null);
   }
 
-  const name = (id: string | null) => members.find((m) => m.id === id)?.name;
-  const inRoom = occs.filter((o) => (roomIds.length === 0 || (o.roomId !== null && roomIds.includes(o.roomId))) && (who.length === 0 || who.some((w) => (w === "none" ? !o.assignedId : o.assignedId === w))) && (status === "all" || (status === "done" ? o.done : !o.done)));
+  const name = (id: string) => members.find((m) => m.id === id)?.name;
+  const inRoom = occs.filter((o) => (roomIds.length === 0 || (o.roomId !== null && roomIds.includes(o.roomId))) && (who.length === 0 || who.some((w) => (w === "none" ? o.assignedIds.length === 0 : o.assignedIds.includes(w)))) && (status === "all" || (status === "done" ? o.done : !o.done)));
   const range = viewRange(view, day);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
   const counts: Record<string, { done: number; total: number }> = {};
   for (const o of inRoom) { const d = jakartaDay(o.dueAt); const c = (counts[d] ??= { done: 0, total: 0 }); c.total++; if (o.done) c.done++; }
   const shown = inRoom.filter((o) => jakartaDay(o.dueAt) === day);
   const card = (o: Occurrence) => {
-    const who = name(o.assignedId); const f = o.rule ? frequencyBadge(o.rule) : null;
+    const names = o.assignedIds.flatMap((i) => name(i) ?? []); const f = o.rule ? frequencyBadge(o.rule) : null;
     return (
       <TaskCard canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
-        task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: who ? [initialOf(who)] : [] }} />
+        task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: names.map(initialOf) }} />
     );
   };
 
@@ -181,7 +181,7 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
       {picking && <DatePickerSheet value={day} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}
       {filtering && <FilterSheet canAddRoom={canManage} onAddRoom={() => setAddingRoom(true)} rooms={rooms} members={members} roomIds={roomIds} who={who} status={status} onClose={() => setFiltering(false)} onApply={(r, w, st) => { setRoomIds(r); setWho(w); setStatus(st); }} />}
       {addingRoom && <RoomSheet householdId={householdId} rooms={rooms} onClose={() => setAddingRoom(false)} onCreated={(r) => { setRooms((p) => [...p, r]); setRoomIds((p) => [...p, r.id]); setAddingRoom(false); }} />}
-      {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentId={occs.find((o) => o.activityId === assigning)?.assignedId ?? null} onPick={(m) => assign(assigning, m)} onClose={() => setAssigning(null)} />}
+      {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentIds={occs.find((o) => o.activityId === assigning)?.assignedIds ?? []} onPick={(ids) => assign(assigning, ids)} onClose={() => setAssigning(null)} />}
       {deleting && <DeleteActivitySheet title={deleting.title} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting.activityId)} />}
     </main>
   );

@@ -18,6 +18,6 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { activity: a } = found;
   return (
     <ActivityForm mode="edit" householdId={ctx.householdId} userId={ctx.userId} rooms={ctx.rooms} members={ctx.members} inventory={inventory} library={library}
-      initial={{ id: a.id, title: a.title, note: a.note ?? "", roomId: a.roomId, startISO: a.startAt, rule: a.rule, assignedId: a.assignedId, inventoryIds: found.inventoryIds, link: found.contentId ? { kind: "library", id: found.contentId } : null, reward: a.reward }} />
+      initial={{ id: a.id, title: a.title, note: a.note ?? "", roomId: a.roomId, startISO: a.startAt, rule: a.rule, assignedIds: a.assignedIds, inventoryIds: found.inventoryIds, link: found.contentId ? { kind: "library", id: found.contentId } : null, reward: a.reward }} />
   );
 }

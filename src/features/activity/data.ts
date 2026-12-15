@@ -28,10 +28,10 @@ export async function getActivityContext() {
   };
 }
 
-const COLUMNS = "id, title, description, room_id, assigned_member_id, start_at, recurrence_rule, has_time, reward_stars";
-type Raw = { id: string; title: string; description: string | null; room_id: string | null; assigned_member_id: string | null; start_at: string; recurrence_rule: string | null; has_time: boolean; reward_stars: number };
+const COLUMNS = "id, title, description, room_id, assigned_member_ids, start_at, recurrence_rule, has_time, reward_stars";
+type Raw = { id: string; title: string; description: string | null; room_id: string | null; assigned_member_ids: string[] | null; start_at: string; recurrence_rule: string | null; has_time: boolean; reward_stars: number };
 export const toActivityRow = (a: Raw): ActivityRow => ({
-  id: a.id, title: a.title, note: a.description, roomId: a.room_id, assignedId: a.assigned_member_id,
+  id: a.id, title: a.title, note: a.description, roomId: a.room_id, assignedIds: a.assigned_member_ids ?? [],
   startAt: a.start_at, rule: a.recurrence_rule, hasTime: a.has_time, reward: a.reward_stars,
 });
 

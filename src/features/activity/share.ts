@@ -4,11 +4,11 @@ import type { Occurrence } from "@/features/home/occurrences";
 const MAX = 1800; // keep the wa.me link comfortably short
 
 /** WhatsApp message for the activities currently shown (one room, optional assignee filter), grouped by day for week/month. */
-export function activityShareText({ view, day, room, who, occs, nameOf }: { view: CalendarView; day: string; room: string; who: string | null; occs: Occurrence[]; nameOf: (id: string | null) => string | undefined }) {
+export function activityShareText({ view, day, room, who, occs, nameOf }: { view: CalendarView; day: string; room: string; who: string | null; occs: Occurrence[]; nameOf: (id: string) => string | undefined }) {
   const period = view === "day" ? dayLabel(day) : view === "week" ? weekLabel(day) : monthLabel(day);
   const head = [`*Aktivitas Homify — ${room}*`, period, ...(who ? [`Penanggung jawab: ${who}`] : []), ""];
   const sorted = [...occs].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const line = (o: Occurrence) => `${o.done ? "✅" : "⬜"} ${o.hasTime ? `${jakartaTime(o.dueAt)} ` : ""}${o.title}${nameOf(o.assignedId) ? ` (${nameOf(o.assignedId)})` : ""}`;
+  const line = (o: Occurrence) => `${o.done ? "✅" : "⬜"} ${o.hasTime ? `${jakartaTime(o.dueAt)} ` : ""}${o.title}${o.assignedIds.length ? ` (${o.assignedIds.map((i) => nameOf(i)).filter(Boolean).join(", ")})` : ""}`;
   const out: string[] = [];
   let lastDay = "";
   let used = head.join("\n").length;

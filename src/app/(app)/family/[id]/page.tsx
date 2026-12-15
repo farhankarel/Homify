@@ -35,7 +35,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { data: childRow } = m.role === "child" ? await ctx.supabase.from("household_members").select("birth_date, gender, school_status, school_notes").eq("id", m.id).maybeSingle() : { data: null };
   const child = m.role === "child" ? { birthDate: (childRow?.birth_date as string | null) ?? null, gender: (childRow?.gender as string | null) ?? null, school: (childRow?.school_status as string | null) ?? null, notes: (childRow?.school_notes as string | null) ?? null } : undefined;
   const f = await getFamilyData(ctx, new Date());
-  const mine = f.occ.filter((o) => o.assignedId === m.id);
+  const mine = f.occ.filter((o) => o.assignedIds.includes(m.id));
   const week = summarize(mine, f.week, f.nowMs);
   const endOfToday = f.today;
   const history = mine.filter((o) => jakartaDay(o.dueAt) <= endOfToday && jakartaDay(o.dueAt) >= addDays(f.today, -7)).sort((a, b) => b.dueAt.localeCompare(a.dueAt)).slice(0, 8);

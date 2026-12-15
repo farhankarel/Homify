@@ -63,7 +63,7 @@ async function Content() {
         <div className="flex items-baseline justify-between"><h2 id="mem-h" className="text-[15px] font-bold">Family Members</h2><span className="text-[11px] text-ink-2">Tap to view profile</span></div>
         <ul className="mt-2 flex flex-col gap-3">
           {ctx.members.map((m) => {
-            const s = summarize(f.occ.filter((o) => o.assignedId === m.id), f.week, f.nowMs);
+            const s = summarize(f.occ.filter((o) => o.assignedIds.includes(m.id)), f.week, f.nowMs);
             return (
               <li key={m.id}>
                 <Link href={`/family/${m.id}`} className="flex items-center gap-3 rounded-lg bg-card p-3.5 shadow-card">

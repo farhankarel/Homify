@@ -50,7 +50,7 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
     if (error) { setError(error.code === "42501" ? "This activity isn't assigned to you." : "Couldn't update the activity. Please try again."); return; }
     setOccs((p) => p.map((x) => (x.id === id ? { ...x, done: !undo } : x)));
     const award = Number(data) || 0;
-    if (award > 0) { const to = o.assignedId ?? myMemberId; setStars((p) => ({ ...p, [to]: Math.max(0, (p[to] ?? 0) + (undo ? -award : award)) })); }
+    if (award > 0) { const to = o.assignedIds.includes(myMemberId) ? myMemberId : (o.assignedIds[0] ?? myMemberId); setStars((p) => ({ ...p, [to]: Math.max(0, (p[to] ?? 0) + (undo ? -award : award)) })); }
   }
 
   async function removeActivity(activityId: string) {
@@ -61,20 +61,20 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
     return true;
   }
 
-  async function assign(activityId: string, memberId: string | null) {
+  async function assign(activityId: string, memberIds: string[]) {
     setBusyId(activityId); setError(null);
-    const { error } = await createClient().from("activities").update({ assigned_member_id: memberId }).eq("id", activityId);
+    const { error } = await createClient().from("activities").update({ assigned_member_ids: memberIds }).eq("id", activityId);
     setBusyId(null);
     if (error) { setError("Gagal menugaskan. Coba lagi."); return; }
-    setOccs((p) => p.map((o) => (o.activityId === activityId ? { ...o, assignedId: memberId } : o)));
+    setOccs((p) => p.map((o) => (o.activityId === activityId ? { ...o, assignedIds: memberIds } : o)));
     setAssigning(null);
   }
 
-  const name = (id: string | null) => members.find((m) => m.id === id)?.name;
+  const name = (id: string) => members.find((m) => m.id === id)?.name;
   const dayItems = occs.filter((o) => jakartaDay(o.dueAt) === day);
   const activities: Activity[] = dayItems.map((o) => ({
     id: o.id, activityId: o.activityId, time: o.hasTime ? jakartaTime(o.dueAt) : null, title: o.title, xp: o.reward, done: o.done,
-    assignees: o.assignedId && name(o.assignedId) ? [initialOf(name(o.assignedId)!)] : [], repeat: o.rule ? frequencyBadge(o.rule).text : undefined, repeatTone: o.rule ? frequencyBadge(o.rule).tone : undefined,
+    assignees: o.assignedIds.flatMap((i) => { const n = name(i); return n ? [initialOf(n)] : []; }), repeat: o.rule ? frequencyBadge(o.rule).text : undefined, repeatTone: o.rule ? frequencyBadge(o.rule).tone : undefined,
   }));
   const roomStats: Room[] = rooms.map((r, i) => {
     const mine = dayItems.filter((o) => o.roomId === r.id);
@@ -88,7 +88,7 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
       <DateSwitcher day={day} today={today} onChange={changeDay} />
       <TodayActivities target={<WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />} items={activities} onComplete={complete} busyId={busyId} canManage={canManage} onAssign={setAssigning} onDelete={removeActivity} error={error} loading={loading} />
       <RoomGrid rooms={roomStats} />
-      {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentId={occs.find((o) => o.activityId === assigning)?.assignedId ?? null} onPick={(m) => assign(assigning, m)} onClose={() => setAssigning(null)} />}
+      {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentIds={occs.find((o) => o.activityId === assigning)?.assignedIds ?? []} onPick={(ids) => assign(assigning, ids)} onClose={() => setAssigning(null)} />}
     </>
   );
 }

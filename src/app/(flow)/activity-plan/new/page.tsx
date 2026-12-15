@@ -17,6 +17,6 @@ async function Content({ searchParams }: { searchParams: Promise<{ room?: string
   const next = new Date(); next.setMinutes(0, 0, 0); next.setHours(next.getHours() + 1);
   return (
     <ActivityForm mode="new" householdId={ctx.householdId} userId={ctx.userId} rooms={ctx.rooms} members={ctx.members} inventory={inventory} library={library}
-      initial={{ title: "", note: "", roomId: ctx.rooms.find((r) => r.id === room)?.id ?? ctx.rooms[0]?.id ?? null, startISO: next.toISOString(), rule: null, assignedId: null, inventoryIds: [], link: library.some((c) => c.id === content) ? { kind: "library", id: content! } : null, reward: 3 }} />
+      initial={{ title: "", note: "", roomId: ctx.rooms.find((r) => r.id === room)?.id ?? ctx.rooms[0]?.id ?? null, startISO: next.toISOString(), rule: null, assignedIds: [], inventoryIds: [], link: library.some((c) => c.id === content) ? { kind: "library", id: content! } : null, reward: 3 }} />
   );
 }
