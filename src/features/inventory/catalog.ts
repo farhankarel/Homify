@@ -68,6 +68,13 @@ export const CATALOG: CatalogItem[] = [
     ["Kaos Kaki Bayi", "pcs"], ["Sarung Tangan Bayi", "pcs"], ["Topi Bayi", "pcs"], ["Bedong", "pcs"], ["Swaddle Blanket", "pcs"],
   ]),
   ...group("Kids & Baby", "Kids Room", "Shelf", [
+    ["Popok Newborn", "pack"], ["Tisu Basah Newborn", "pack"], ["Kapas Bulat", "pack"], ["Cotton Pads", "pack"], ["Diaper Cream", "pcs"], ["Changing Mat Portable", "pcs"],
+    ["Kantong Plastik Baju Kotor", "pack"], ["Kantong Popok Kotor", "pack"],
+  ]),
+  ...group("Kids & Baby", "Kids Room", "Bathroom", [
+    ["Handuk Bayi", "pcs"], ["Waslap Bayi", "pcs"], ["Baby Gentle Wash", "bottle"],
+  ]),
+  ...group("Kids & Baby", "Kids Room", "Shelf", [
     ["Susu Formula", "box"], ["Popok Bayi", "pack"], ["Tisu Basah", "pack"], ["Bubur Bayi", "box"], ["Minyak Telon", "bottle"], ["Bedak Bayi", "pcs"], ["Sabun Bayi", "bottle"], ["Botol Susu", "pcs"],
   ]),
   ...group("Kesehatan & P3K", "Other", "Cabinet", [
