@@ -11,7 +11,8 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 import { CATEGORIES, categoryOf } from "../options";
 import { savedLabel } from "../format";
-import type { Folder, LibraryItem } from "../types";
+import { coverOf, type Folder, type LibraryItem } from "../types";
+import { useThumbnailBackfill } from "../use-thumbnail-backfill";
 import { FolderSheet } from "./folder-sheet";
 import { SaveSheet } from "./save-sheet";
 import { Thumb } from "./thumb";
@@ -38,6 +39,8 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
     if (error) { setDelError("Gagal menghapus. Coba lagi."); return; }
     setItems((p) => p.filter((x) => x.id !== i.id)); setDeleting(null);
   }
+
+  useThumbnailBackfill(items, canManage, (id, url) => setItems((p) => p.map((x) => (x.id === id ? { ...x, thumbnail: url } : x))));
 
   const needle = q.trim().toLowerCase();
   const filtered = items.filter((i) => (!category || (i.category === category && !i.folderId)) && (!folderId || i.folderId === folderId) && (!needle || [i.title, i.notes ?? "", ...i.tags].some((s) => s.toLowerCase().includes(needle))));
@@ -112,7 +115,7 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
                 </>}>
                 <div className="flex items-center gap-3 p-3">
                 <Link href={`/articles/${i.id}`} draggable={false} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Open ${i.title}`}>
-                  <Thumb platform={i.platform} category={i.category} src={i.thumbnail} className="size-20 shrink-0 rounded-md" />
+                  <Thumb platform={i.platform} category={i.category} src={coverOf(i)} className="size-20 shrink-0 rounded-md" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] leading-5 font-bold">{i.title}</span>
                     <span className="block truncate text-xs text-ink-2">{[i.platform, cat?.name ?? i.category].filter(Boolean).join(" · ")}</span>

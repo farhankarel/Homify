@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { useCopy } from "@/lib/use-copy";
 import { categoryOf } from "../options";
-import type { Folder, LibraryItem } from "../types";
+import { coverOf, type Folder, type LibraryItem } from "../types";
+import { useThumbnailBackfill } from "../use-thumbnail-backfill";
 import { FolderSheet } from "./folder-sheet";
 import type { Detail } from "../data";
 import { AddMealSheet } from "@/features/meal/components/add-sheet";
@@ -29,6 +30,8 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
   const [moving, setMoving] = useState(false);
   const [editingItem, setEditingItem] = useState(!!openEdit && canManage);
   const [category, setCategory] = useState(item.category);
+  const [found, setFound] = useState<string | null>(null); // thumbnail fetched after this page loaded
+  useThumbnailBackfill([item], canManage, (_id, url) => setFound(url));
   const folder = folders.find((f) => f.id === folderId);
   const cat = categoryOf(category);
   useEffect(() => { if (openEdit) window.history.replaceState(null, "", `/articles/${item.id}`); }, [openEdit, item.id]); // drop ?edit=1 so a refresh does not reopen the sheet
@@ -68,7 +71,7 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
       <main className="mt-2 flex flex-col gap-4 px-4">
         <section className="overflow-hidden rounded-lg bg-card shadow-card">
           <div className="relative">
-            <Thumb platform={item.platform} category={category} src={item.thumbnail} className="h-52 w-full" />
+            <Thumb platform={item.platform} category={category} src={coverOf(item) ?? found} className="h-52 w-full" />
             <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-xs font-bold shadow-card"><span aria-hidden className="size-1.5 rounded-full bg-ink" />{[item.platform, cat?.name ?? category].filter(Boolean).join(" • ")}</span>
             <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white"><Users className="size-3" aria-hidden />Family Library</span>
           </div>

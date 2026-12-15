@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Link2, Plus, Sparkles, X } from "lucide-react";
+import { ImagePlus, Link2, Plus, Sparkles, X } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,8 @@ import { parseIngredient, splitLines } from "../parse";
 import { Thumb } from "./thumb";
 import type { Detail } from "../data";
 import type { LibraryItem } from "../types";
+
+const COVER_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
 
 const field = "w-full rounded-md bg-canvas-alt px-4 py-3.5 text-[13px] font-medium outline-none ring-1 ring-outline/30 placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-brand";
 
@@ -31,6 +33,10 @@ export function SaveSheet({ householdId, userId, folderId = null, defaultCategor
   const [detecting, setDetecting] = useState(false);
   const [autoTitle, setAutoTitle] = useState<string | null>(null);
   const [image, setImage] = useState<string | null>(edit?.thumbnail ?? null); // thumbnail of the link
+  const [coverFile, setCoverFile] = useState<File | null>(null); // picture the user uploads (wins over the link thumbnail)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [dropCover, setDropCover] = useState(false); // remove the uploaded picture
+  const fileRef = useRef<HTMLInputElement>(null);
   const typedTitle = useRef(!!edit); // never overwrite a title the user already has
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +73,16 @@ export function SaveSheet({ householdId, userId, folderId = null, defaultCategor
     if (t && tags.length < 8 && !tags.some((x) => x.toLowerCase() === t.toLowerCase())) setTags((p) => [...p, t]);
     setTagDraft(null);
   }
+  function pickCover(f: File | undefined) {
+    if (!f) return;
+    if (!COVER_TYPES[f.type]) { setError("Gunakan gambar JPG, PNG, WebP atau GIF."); return; }
+    if (f.size > 4 * 1024 * 1024) { setError("Ukuran gambar maksimal 4 MB."); return; }
+    setError(null); setDropCover(false); setCoverFile(f);
+    setCoverPreview((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(f); });
+  }
+  const uploaded = !dropCover && !coverFile ? edit?.cover ?? null : null;
+  const shownImage = coverPreview ?? uploaded ?? image;
+
   async function save() {
     if (!valid || busy) return;
     const clean = url.trim();
@@ -85,13 +101,37 @@ export function SaveSheet({ householdId, userId, folderId = null, defaultCategor
       if (error) { setError("Couldn't save to your library. Please try again."); setBusy(false); return; }
       id = data.id as string; createdAt = data.created_at as string;
     }
+    let cover: string | null | undefined = edit?.cover; // undefined/null = keep as is
+    if (coverFile) {
+      const path = `${householdId}/${id}-cover.${COVER_TYPES[coverFile.type]}`;
+      const up = await supabase.storage.from("library-covers").upload(path, coverFile, { contentType: coverFile.type, upsert: true });
+      if (up.error) setError("Tersimpan, tetapi gambar tidak bisa diunggah. Coba lagi dari Edit.");
+      else {
+        cover = `${supabase.storage.from("library-covers").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+        await supabase.from("contents").update({ cover_image: cover }).eq("id", id);
+      }
+    } else if (dropCover && edit?.cover) {
+      cover = null;
+      await supabase.from("contents").update({ cover_image: null }).eq("id", id);
+    }
+    // No upload: keep our own copy of the link's thumbnail (social CDN URLs expire). Best effort, never blocks for long.
+    let thumb = image;
+    if (!cover && (!edit || clean !== editUrl)) {
+      try {
+        const r = await Promise.race([
+          fetch("/api/library-thumbnail", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) }).then((x) => x.json() as Promise<{ url: string | null }>),
+          new Promise<null>((res) => setTimeout(() => res(null), 7000)),
+        ]);
+        if (r?.url) thumb = r.url;
+      } catch { /* keep the remote url */ }
+    }
     const parsed = splitLines(ingredients).slice(0, 60).map(parseIngredient);
     const ing = parsed.map((p, i) => ({ content_id: id, position: i, text: p.text, name: p.name.slice(0, 120), quantity: p.quantity, unit: p.unit }));
     const stpText = splitLines(steps).slice(0, 60).map((t) => t.slice(0, 600));
     const stp = stpText.map((t, i) => ({ content_id: id, position: i, instruction: t }));
     const [a, b] = await Promise.all([ing.length ? supabase.from("content_ingredients").insert(ing) : null, stp.length ? supabase.from("content_steps").insert(stp) : null]);
     if (a?.error || b?.error) setError("Saved, but the ingredients or steps couldn't be stored. Open the item to check.");
-    onSaved({ id, title: fields.title, sourceUrl: clean, platform: fields.platform, category, tags, notes: fields.description, servings, folderId: fid, thumbnail: image, createdAt },
+    onSaved({ id, title: fields.title, sourceUrl: clean, platform: fields.platform, category, tags, notes: fields.description, servings, folderId: fid, thumbnail: thumb, cover: cover ?? null, createdAt },
       { ingredients: parsed.map((p) => ({ text: p.text, name: p.name, quantity: p.quantity, unit: p.unit })), steps: stpText });
   }
 
@@ -123,13 +163,24 @@ export function SaveSheet({ householdId, userId, folderId = null, defaultCategor
 
         {urlOk && (
           <div aria-live="polite" className="mt-4 flex items-center gap-3 rounded-lg bg-mint/30 p-3 ring-1 ring-brand/15">
-            <Thumb platform={shown} category={category} src={image} className="size-14 shrink-0 rounded-md" />
+            <Thumb platform={shown} category={category} src={shownImage} className="size-14 shrink-0 rounded-md" />
             <div className="min-w-0">
               <p className="truncate text-[13px] font-bold">{detecting ? "Detecting title…" : autoTitle ?? (edit ? edit.title : "Title not detected")}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2">{autoTitle && <Sparkles className="size-3 text-brand" aria-hidden />}{shown}{autoTitle ? " • Auto-detected" : !detecting ? " • Type the title below" : ""}{image ? " • Thumbnail" : ""}</p>
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2">{autoTitle && <Sparkles className="size-3 text-brand" aria-hidden />}{shown}{autoTitle ? " • Auto-detected" : !detecting ? " • Type the title below" : ""}{shownImage ? " • Gambar" : ""}</p>
             </div>
           </div>
         )}
+
+        <p className="mt-4 text-[13px] font-bold">Gambar</p>
+        <div className="mt-2 flex items-center gap-3">
+          <Thumb platform={shown} category={category} src={shownImage} className="size-16 shrink-0 rounded-md" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-sunken px-4 text-xs font-bold text-ink-2"><ImagePlus className="size-4" aria-hidden />Upload gambar</button>
+            {(coverFile || uploaded) && <button type="button" onClick={() => { setCoverFile(null); setCoverPreview(null); setDropCover(true); }} className="inline-flex h-9 items-center rounded-full px-3 text-xs font-bold text-danger">Hapus gambar</button>}
+          </div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }} />
+        </div>
+        <p className="mt-1.5 text-[11px] text-ink-3">Tanpa upload, gambar diambil dari thumbnail link (jika tersedia).</p>
 
         <label htmlFor="lib-title" className="mt-4 block text-[13px] font-bold">Judul</label>
         <input id="lib-title" value={title} maxLength={120} onChange={(e) => { typedTitle.current = true; setTitle(e.target.value); }} placeholder="Judul" className={`${field} mt-2`} />
