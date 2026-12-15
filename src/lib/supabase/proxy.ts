@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "../safe-next";
 import { supabaseKey, supabaseUrl } from "./env";
 
 const PUBLIC_PATHS = ["/welcome", "/login", "/auth"];
@@ -34,7 +35,11 @@ export async function updateSession(request: NextRequest) {
     return res;
   };
 
-  if (!signedIn && !isPublic(path)) return redirect("/welcome");
-  if (signedIn && (path === "/welcome" || path === "/login")) return redirect("/home");
+  if (!signedIn && !isPublic(path)) {
+    // A deep link (e.g. a shared activity list) goes straight to sign-in and returns there afterwards
+    const back = safeNext(path + request.nextUrl.search);
+    return redirect(back && path !== "/" && path !== "/home" ? `/login?next=${encodeURIComponent(back)}` : "/welcome");
+  }
+  if (signedIn && (path === "/welcome" || path === "/login")) return redirect(safeNext(request.nextUrl.searchParams.get("next")) ?? "/home");
   return response;
 }

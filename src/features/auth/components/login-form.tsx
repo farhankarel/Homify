@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LogoPill } from "@/components/shared/logo-pill";
 import { TextField } from "@/components/ui/text-field";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/safe-next";
 
 const Google = () => (
   <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
@@ -32,6 +33,11 @@ function friendly(message: string) {
   return message;
 }
 
+function nextQuery() {
+  const back = safeNext(new URLSearchParams(window.location.search).get("next"));
+  return back ? `?next=${encodeURIComponent(back)}` : "";
+}
+
 /** Supabase Auth (email + password). Google/Apple/guest are shown per Figma but not enabled on the project yet. */
 export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" | "signup" }) {
   const router = useRouter();
@@ -48,7 +54,8 @@ export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" |
     const supabase = createClient();
     const { data } = await supabase.auth.getUser();
     const { count } = await supabase.from("household_members").select("id", { count: "exact", head: true }).eq("user_id", data.user?.id ?? "");
-    router.replace(count ? "/home" : "/setup");
+    const back = safeNext(new URLSearchParams(window.location.search).get("next")); // set when a shared link sent the user here
+    router.replace(count ? (back ?? "/home") : "/setup");
     router.refresh();
   }
 
@@ -69,7 +76,7 @@ export function LoginForm({ initialMode = "signin" }: { initialMode?: "signin" |
       if (error) { setMsg({ kind: "error", text: friendly(error.message) }); setBusy(false); return; }
       await enter();
     } else {
-      const { data, error } = await supabase.auth.signUp({ email: id.trim(), password: pw, options: { data: { name: name.trim().slice(0, 60) }, emailRedirectTo: `${window.location.origin}/auth/callback` } });
+      const { data, error } = await supabase.auth.signUp({ email: id.trim(), password: pw, options: { data: { name: name.trim().slice(0, 60) }, emailRedirectTo: `${window.location.origin}/auth/callback${nextQuery()}` } });
       if (error) setMsg({ kind: "error", text: friendly(error.message) });
       else if (data.user && data.user.identities?.length === 0) setMsg({ kind: "error", text: "An account with this email already exists. Try signing in." });
       else if (data.session) await enter();
