@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Archive, Droplets, FileUp, Package, Plus, Refrigerator, Search, ShoppingCart, SlidersHorizontal, Wheat, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Archive, Droplets, Package, Plus, Refrigerator, Search, ShoppingCart, SlidersHorizontal, Wheat, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/shared/badge";
 import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
@@ -31,7 +31,6 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
   useEffect(() => { if (openNew) window.history.replaceState(null, "", "/inventory"); }, [openNew]); // drop ?add=1 so a refresh does not reopen the sheet
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
 
   const low = items.filter((i) => stockOf(i) !== "in_stock");
   const list = items.filter((i) => (!roomId || i.roomId === roomId) && (status === "all" || (status === "out" ? stockOf(i) === "out" : stockOf(i) !== "in_stock")) && (!loc || i.location === loc) && i.name.toLowerCase().includes(q.trim().toLowerCase()));
@@ -77,42 +76,32 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
 
       <div className="mt-3 flex items-center gap-3">
         <label className="flex flex-1 items-center gap-2 rounded-full bg-card px-4 py-3 shadow-card">
-          <Search className="size-4 text-ink-2" aria-hidden />
+          <Search className="size-[18px] text-slate" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search inventory items" placeholder="Search inventory items…" className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
         </label>
-        <button aria-label="Filter" aria-expanded={filterOpen} onClick={() => setFilterOpen((v) => !v)} className={cn("relative inline-flex size-11 shrink-0 items-center justify-center rounded-full shadow-card", filtered ? "bg-brand text-white" : "bg-card")}><SlidersHorizontal className="size-5" aria-hidden /></button>
+        <button aria-label="Filter" aria-expanded={filterOpen} onClick={() => setFilterOpen((v) => !v)} className={cn("relative inline-flex size-11 shrink-0 items-center justify-center rounded-full shadow-card", filtered ? "bg-brand-accent text-on-accent" : "bg-card text-slate")}><SlidersHorizontal className="size-5" aria-hidden /></button>
       </div>
       {filterOpen && (
         <div className="mt-3 rounded-lg bg-card p-4 shadow-card">
           <p className="text-[13px] font-bold">Status stok</p>
           <div role="radiogroup" aria-label="Status stok" className="mt-2 flex flex-wrap gap-2">
-            {([["all", "Semua"], ["low", "Menipis / habis"], ["out", "Habis"]] as const).map(([v, label]) => <button key={v} role="radio" aria-checked={status === v} onClick={() => setStatus(v)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", status === v ? "bg-brand text-white" : "bg-sunken text-ink-2")}>{label}</button>)}
+            {([["all", "Semua"], ["low", "Menipis / habis"], ["out", "Habis"]] as const).map(([v, label]) => <button key={v} role="radio" aria-checked={status === v} onClick={() => setStatus(v)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", status === v ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2")}>{label}</button>)}
           </div>
           {locations.length > 0 && (<>
             <p className="mt-3 text-[13px] font-bold">Lokasi</p>
             <div role="radiogroup" aria-label="Lokasi" className="mt-2 flex flex-wrap gap-2">
-              <button role="radio" aria-checked={!loc} onClick={() => setLoc(null)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", !loc ? "bg-brand text-white" : "bg-sunken text-ink-2")}>Semua</button>
-              {locations.map((l) => <button key={l} role="radio" aria-checked={loc === l} onClick={() => setLoc(loc === l ? null : l)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", loc === l ? "bg-brand text-white" : "bg-sunken text-ink-2")}>{l}</button>)}
+              <button role="radio" aria-checked={!loc} onClick={() => setLoc(null)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", !loc ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2")}>Semua</button>
+              {locations.map((l) => <button key={l} role="radio" aria-checked={loc === l} onClick={() => setLoc(loc === l ? null : l)} className={cn("h-8 rounded-full px-3.5 text-xs font-bold", loc === l ? "bg-brand-accent text-on-accent" : "bg-tint text-ink-2")}>{l}</button>)}
             </div>
           </>)}
         </div>
       )}
 
-      {canManage && (
-        <section className="mt-4">
-          <button onClick={() => setNote("Receipt scanning isn't available yet. Tap + to pick items from the catalog.")} className="flex w-full items-start gap-3 rounded-lg bg-lavender p-4 text-left">
-            <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center text-on-lavender"><FileUp className="size-5" aria-hidden /></span>
-            <span><span className="block text-[15px] leading-5 font-bold">Upload Shopping Receipt</span><span className="mt-1 block text-xs text-ink-2">Upload shopping receipt and let Homify detect products and quantities automatically</span></span>
-          </button>
-          {note && <p role="status" className="mt-2 text-center text-xs font-semibold text-ink-2">{note}</p>}
-        </section>
-      )}
-
       <div role="tablist" aria-label="Rooms" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        <button role="tab" aria-selected={!roomId} onClick={() => setRoomId(null)} className={cn("h-9 shrink-0 rounded-full px-4 text-xs font-bold", !roomId ? "bg-brand text-white shadow-float" : "bg-card text-ink-2 shadow-card")}>All ({items.length})</button>
+        <button role="tab" aria-selected={!roomId} onClick={() => setRoomId(null)} className={cn("h-[38px] shrink-0 rounded-full px-4 text-[13px] font-semibold", !roomId ? "bg-brand-accent text-on-accent shadow-float" : "bg-card text-ink-2")}>All ({items.length})</button>
         {rooms.map((r) => {
           const Icon = roomIcon(r.category ?? r.name); const on = roomId === r.id;
-          return <button key={r.id} role="tab" aria-selected={on} onClick={() => setRoomId(on ? null : r.id)} className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold", on ? "bg-brand text-white shadow-float" : "bg-card text-ink-2 shadow-card")}><Icon className="size-4" aria-hidden />{r.name}</button>;
+          return <button key={r.id} role="tab" aria-selected={on} onClick={() => setRoomId(on ? null : r.id)} className={cn("inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-semibold", on ? "bg-brand-accent text-on-accent shadow-float" : "bg-card text-ink-2")}><Icon className="size-4" aria-hidden />{r.name}</button>;
         })}
       </div>
 
@@ -154,7 +143,7 @@ export function InventoryView({ householdId, userId, rooms, initial, canManage, 
         </ul>
       )}
 
-      {canManage && !sheet && <button aria-label="Tambah inventaris" onClick={() => setSheet("catalog")} className="fixed right-4 bottom-20 z-40 inline-flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-fab transition active:scale-95"><Plus className="size-6" aria-hidden /></button>}
+      {canManage && !sheet && <button aria-label="Tambah inventaris" onClick={() => setSheet("catalog")} className="fixed right-4 bottom-20 z-40 inline-flex size-14 items-center justify-center rounded-full bg-pill-green text-white shadow-fab transition active:scale-95"><Plus className="size-6" aria-hidden /></button>}
       {sheet === "catalog" && (
         <CatalogSheet householdId={householdId} userId={userId} rooms={rooms} items={items} onClose={() => setSheet(null)} onManual={() => setSheet("new")}
           onAdded={(added) => { setItems((p) => [...p, ...added].sort((a, b) => a.name.localeCompare(b.name))); setSheet(null); router.refresh(); }} />
