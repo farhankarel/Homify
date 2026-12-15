@@ -14,7 +14,7 @@ export function Thumb({ platform, category, src, className }: { platform: string
   const tone = categoryOf(category)?.tone ?? "periwinkle";
   if (src && failed !== src) {
     // eslint-disable-next-line @next/next/no-img-element -- arbitrary remote thumbnails; no image optimiser/allow-list for user links
-    return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} className={cn("bg-sunken object-cover", className)} />;
+    return <img src={src} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)} className={cn("bg-sunken object-cover", className)} />;
   }
   return <span aria-hidden className={cn("inline-flex items-center justify-center bg-gradient-to-br", tint[tone], className)}><Icon className="size-1/3" /></span>;
 }

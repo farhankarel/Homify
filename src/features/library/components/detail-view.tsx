@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Folder as FolderIcon, MoreVertical, PenLine, Share2, Users } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
@@ -16,7 +16,7 @@ import type { RecipeOption } from "@/features/meal/types";
 import { SaveSheet } from "./save-sheet";
 import { Thumb } from "./thumb";
 
-export function DetailView({ item, detail, folders: initialFolders, saved, canManage, householdId, userId, today }: { item: LibraryItem; detail: Detail; folders: Folder[]; userId: string; saved: string; canManage: boolean; householdId: string; today: string }) {
+export function DetailView({ item, detail, folders: initialFolders, saved, canManage, householdId, userId, today, openEdit }: { openEdit?: boolean; item: LibraryItem; detail: Detail; folders: Folder[]; userId: string; saved: string; canManage: boolean; householdId: string; today: string }) {
   const router = useRouter();
   const { copied, copy } = useCopy();
   const [notes, setNotes] = useState(item.notes ?? "");
@@ -27,10 +27,11 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
   const [folders, setFolders] = useState(initialFolders);
   const [folderId, setFolderId] = useState(item.folderId);
   const [moving, setMoving] = useState(false);
-  const [editingItem, setEditingItem] = useState(false);
+  const [editingItem, setEditingItem] = useState(!!openEdit && canManage);
   const [category, setCategory] = useState(item.category);
   const folder = folders.find((f) => f.id === folderId);
   const cat = categoryOf(category);
+  useEffect(() => { if (openEdit) window.history.replaceState(null, "", `/articles/${item.id}`); }, [openEdit, item.id]); // drop ?edit=1 so a refresh does not reopen the sheet
   const recipe: RecipeOption = { id: item.id, title: item.title, servings: item.servings, ingredients: detail.ingredients };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +119,7 @@ export function DetailView({ item, detail, folders: initialFolders, saved, canMa
 
       {moving && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={{ id: item.id, folderId, category }} onClose={() => setMoving(false)} onCreated={(f) => setFolders((p) => [...p, f])} onMoved={(fid, c) => { setFolderId(fid); setCategory(c); }} />}
       {planning && <AddMealSheet householdId={householdId} day={today} mode="library" recipes={[recipe]} recipe={recipe} onClose={() => setPlanning(false)} onSaved={(d) => router.push(`/meal-plan?d=${d}`)} />}
-      {editingItem && <SaveSheet householdId={householdId} userId={userId} existing={[]} editing={{ item: { ...item, category, folderId }, detail }} onClose={() => setEditingItem(false)} onSaved={() => { setEditingItem(false); router.refresh(); }} />}
+      {editingItem && <SaveSheet householdId={householdId} userId={userId} existing={[]} editing={{ item: { ...item, category, folderId }, detail }} onClose={() => setEditingItem(false)} onSaved={(saved) => { setCategory(saved.category); setEditingItem(false); router.refresh(); }} />}
       {menu && (
         <BottomSheet title="Options" onClose={() => setMenu(false)}>
           <SheetBody><button onClick={() => { setMenu(false); setEditingItem(true); }} className="mb-4 flex w-full items-center gap-3 rounded-lg border border-outline/40 bg-canvas-alt p-3 text-left text-sm font-semibold"><PenLine className="size-5 text-brand" aria-hidden />Edit artikel</button><p className="text-sm text-ink-2">Delete “{item.title}” from your library? Activities that use it keep working, but lose the attached link.</p>{error && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{error}</p>}</SheetBody>

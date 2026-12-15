@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BookOpen, Folder as FolderIcon, FolderInput, FolderPlus, Plus, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, Folder as FolderIcon, FolderInput, FolderPlus, PenLine, Plus, Search, Trash2 } from "lucide-react";
+import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { SwipeAction, SwipeCard } from "@/components/ui/swipe-card";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 import { CATEGORIES, categoryOf } from "../options";
 import { savedLabel } from "../format";
@@ -21,9 +24,20 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
   const [folderId, setFolderId] = useState<string | null>(null); // custom folder
   const [folderSheet, setFolderSheet] = useState<null | "new" | LibraryItem>(null);
   const [q, setQ] = useState("");
+  const [deleting, setDeleting] = useState<LibraryItem | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
+  const [delError, setDelError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [saving, setSaving] = useState(!!openNew && canManage);
   useEffect(() => { if (openNew) window.history.replaceState(null, "", "/articles"); }, [openNew]); // drop ?add=1 so a refresh does not reopen the sheet
+
+  async function removeItem(i: LibraryItem) {
+    setDelBusy(true); setDelError(null);
+    const { error } = await createClient().from("contents").delete().eq("id", i.id);
+    setDelBusy(false);
+    if (error) { setDelError("Gagal menghapus. Coba lagi."); return; }
+    setItems((p) => p.filter((x) => x.id !== i.id)); setDeleting(null);
+  }
 
   const needle = q.trim().toLowerCase();
   const filtered = items.filter((i) => (!category || (i.category === category && !i.folderId)) && (!folderId || i.folderId === folderId) && (!needle || [i.title, i.notes ?? "", ...i.tags].some((s) => s.toLowerCase().includes(needle))));
@@ -91,8 +105,13 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
           {list.map((i) => {
             const cat = categoryOf(i.category);
             return (
-              <li key={i.id} className="flex items-center gap-3 rounded-lg bg-card p-3 shadow-card">
-                <Link href={`/articles/${i.id}`} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Open ${i.title}`}>
+              <li key={i.id}>
+                <SwipeCard disabled={!canManage} actions={<>
+                  <SwipeAction label={`Ubah ${i.title}`} onClick={() => router.push(`/articles/${i.id}?edit=1`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
+                  <SwipeAction label={`Hapus ${i.title}`} tone="danger" onClick={() => { setDelError(null); setDeleting(i); }}><Trash2 className="size-[18px]" aria-hidden /></SwipeAction>
+                </>}>
+                <div className="flex items-center gap-3 p-3">
+                <Link href={`/articles/${i.id}`} draggable={false} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Open ${i.title}`}>
                   <Thumb platform={i.platform} category={i.category} src={i.thumbnail} className="size-20 shrink-0 rounded-md" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] leading-5 font-bold">{i.title}</span>
@@ -106,6 +125,8 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
                     <Link href={`/activity-plan/new?content=${i.id}`} className="rounded-full bg-mint/60 px-2.5 py-1 text-[11px] font-bold text-on-mint">+ Activity</Link>
                   </span>
                 )}
+                </div>
+                </SwipeCard>
               </li>
             );
           })}
@@ -117,6 +138,12 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
         <div className="fixed inset-x-0 bottom-24 z-10 mx-auto w-full max-w-[430px] px-4">
           <Button size="lg" full onClick={() => setSaving(true)}><Plus className="size-5" aria-hidden />Save New Inspiration</Button>
         </div>
+      )}
+      {deleting && (
+        <BottomSheet title="Hapus artikel?" onClose={() => setDeleting(null)}>
+          <SheetBody><p className="text-sm text-ink-2">“{deleting.title}” akan dihapus dari library. Aktivitas yang memakainya tetap berjalan, tapi kehilangan link yang terpasang.</p>{delError && <p role="alert" className="mt-2 text-xs font-semibold text-danger">{delError}</p>}</SheetBody>
+          <SheetFooter><div className="flex gap-3"><Button variant="tonal" size="lg" full onClick={() => setDeleting(null)}>Batal</Button><Button variant="warning" size="lg" full disabled={delBusy} onClick={() => removeItem(deleting)}>{delBusy ? "Menghapus…" : "Hapus"}</Button></div></SheetFooter>
+        </BottomSheet>
       )}
       {saving && <SaveSheet householdId={householdId} userId={userId} folderId={folderId} defaultCategory={category} existing={items} onClose={() => setSaving(false)} onSaved={(i) => { setItems((p) => [i, ...p]); setSaving(false); }} />}
       {folderSheet && <FolderSheet householdId={householdId} userId={userId} folders={folders} item={folderSheet === "new" ? undefined : { id: folderSheet.id, folderId: folderSheet.folderId, category: folderSheet.category }} onClose={() => setFolderSheet(null)}
