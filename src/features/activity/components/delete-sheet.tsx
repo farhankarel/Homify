@@ -5,11 +5,11 @@ import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-shee
 import { Button } from "@/components/ui/button";
 
 /** Confirm sheet for hiding a routine (soft delete: completion and star history stay). `onConfirm` resolves true on success. */
-export function DeleteActivitySheet({ title, onConfirm, onClose }: { title: string; onConfirm: () => Promise<boolean>; onClose: () => void }) {
+export function DeleteActivitySheet({ title, count = 1, onConfirm, onClose }: { title: string; count?: number; onConfirm: () => Promise<boolean>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
-    <BottomSheet title="Hapus aktivitas?" onClose={onClose}>
-      <SheetBody><p className="text-sm text-ink-2">“{title}” akan dihapus dari rutinitas Anda (semua hari). Riwayat penyelesaian dan bintang tetap tersimpan.</p></SheetBody>
+    <BottomSheet title={count > 1 ? `Hapus ${count} aktivitas?` : "Hapus aktivitas?"} onClose={onClose}>
+      <SheetBody><p className="text-sm text-ink-2">{count > 1 ? `${count} aktivitas` : `“${title}”`} akan dihapus dari rutinitas Anda (semua hari). Riwayat penyelesaian dan bintang tetap tersimpan.</p></SheetBody>
       <SheetFooter>
         <div className="flex gap-3">
           <Button variant="tonal" size="lg" full onClick={onClose}>Batal</Button>

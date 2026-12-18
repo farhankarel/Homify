@@ -46,6 +46,9 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
   const [deleting, setDeleting] = useState<Occurrence | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selecting, setSelecting] = useState(false); // bulk-delete mode
+  const [picked, setPicked] = useState<string[]>([]); // activity ids
+  const [bulk, setBulk] = useState(false);
   const [catalog, setCatalog] = useState(addParam === "1" && canManage);
   const router = useRouter();
   useEffect(() => { if (addParam) window.history.replaceState(null, "", "/activity-plan"); }, [addParam]); // drop ?add=1 so a refresh does not reopen the sheet
@@ -86,6 +89,15 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
     setOccs((p) => p.filter((x) => x.activityId !== activityId));
     return true;
   }
+  async function removeMany(ids: string[]) {
+    setError(null);
+    const { error } = await createClient().from("activities").update({ is_active: false }).in("id", ids); // soft delete, same as the single delete
+    if (error) { setError("Gagal menghapus. Coba lagi."); return false; }
+    setOccs((p) => p.filter((x) => !ids.includes(x.activityId)));
+    setPicked([]); setSelecting(false);
+    return true;
+  }
+
   const name = (id: string) => members.find((m) => m.id === id)?.name;
   const inRoom = occs.filter((o) => (roomIds.length === 0 || (o.roomId !== null && roomIds.includes(o.roomId))) && (who.length === 0 || who.some((w) => (w === "none" ? o.assignedIds.length === 0 : o.assignedIds.includes(w)))) && (status === "all" || (status === "done" ? o.done : !o.done)));
   const range = viewRange(view, day);
@@ -93,10 +105,11 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
   const counts: Record<string, { done: number; total: number }> = {};
   for (const o of inRoom) { const d = jakartaDay(o.dueAt); const c = (counts[d] ??= { done: 0, total: 0 }); c.total++; if (o.done) c.done++; }
   const shown = inRoom.filter((o) => jakartaDay(o.dueAt) === day);
+  const visible = [...new Set((view === "week" ? inRoom.filter((o) => { const d = jakartaDay(o.dueAt); return d >= range.from && d <= range.to; }) : shown).map((o) => o.activityId))];
   const card = (o: Occurrence) => {
     const names = o.assignedIds.flatMap((i) => name(i) ?? []); const f = o.rule ? frequencyBadge(o.rule) : null;
     return (
-      <TaskCard canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
+      <TaskCard selecting={selecting} selected={picked.includes(o.activityId)} onSelect={() => setPicked((p) => (p.includes(o.activityId) ? p.filter((x) => x !== o.activityId) : [...p, o.activityId]))} canManage={canManage} busy={busyId === o.id} onToggle={() => complete(o)} onAssign={() => setAssigning(o.activityId)} onDelete={() => setDeleting(o)}
         task={{ id: o.id, activityId: o.activityId, title: o.title, time: o.hasTime ? jakartaTime(o.dueAt) : null, repeat: f?.text, repeatTone: f?.tone, xp: o.reward, done: o.done, assignees: names.map(initialOf) }} />
     );
   };
@@ -112,8 +125,11 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
       <header className="relative flex h-10 items-center justify-between">
         <BackButton fallback="/home" />
         <h1 className="absolute inset-x-12 text-center text-[19px] leading-6 font-bold tracking-[-0.3px] text-ink">All Activity</h1>
+        <div className="flex items-center gap-1">
+          {canManage && view !== "month" && <button onClick={() => { setSelecting((s) => !s); setPicked([]); }} className="h-9 rounded-full px-3 text-[13px] font-bold text-brand hover:bg-sunken">{selecting ? "Batal" : "Pilih"}</button>}
         {shareEmpty ? <span aria-disabled aria-label="Bagikan via WhatsApp (tidak ada aktivitas)" className="inline-flex size-10 items-center justify-center text-ink-3"><Share2 className="size-6" aria-hidden /></span>
           : <a href={whatsappShareUrl(shareText)} target="_blank" rel="noopener noreferrer" aria-label="Bagikan via WhatsApp" className="inline-flex size-10 items-center justify-center rounded-full text-ink hover:bg-sunken"><Share2 className="size-6" aria-hidden /></a>}
+        </div>
       </header>
 
       <div className="relative mt-6 flex items-center gap-3">
@@ -176,12 +192,19 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
         <div className="mt-4"><MonthOverview day={day} today={today} counts={counts} onPick={(d) => go(d, "day")} /></div>
       )}
 
-      <Fab />
+      {!selecting && <Fab />}
+      {selecting && (
+        <div className="fixed inset-x-0 bottom-20 z-30 mx-auto flex w-full max-w-[430px] items-center gap-3 px-4">
+          <Button variant="tonal" size="lg" onClick={() => setPicked(picked.length === visible.length ? [] : visible)}>{picked.length === visible.length && picked.length > 0 ? "Batal pilih" : "Pilih semua"}</Button>
+          <Button variant="warning" size="lg" full disabled={picked.length === 0} onClick={() => setBulk(true)}>Hapus{picked.length ? ` (${picked.length})` : ""}</Button>
+        </div>
+      )}
       {catalog && <ActivityCatalogSheet householdId={householdId} rooms={rooms} added={added} explore={explore} onDone={() => router.replace(`/activity-plan?add=${Date.now()}`)} onClose={() => setCatalog(false)} />}
       {picking && <DatePickerSheet value={day} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}
       {filtering && <FilterSheet canAddRoom={canManage} onAddRoom={() => setAddingRoom(true)} rooms={rooms} members={members} roomIds={roomIds} who={who} status={status} onClose={() => setFiltering(false)} onApply={(r, w, st) => { setRoomIds(r); setWho(w); setStatus(st); }} />}
       {addingRoom && <RoomSheet householdId={householdId} rooms={rooms} onClose={() => setAddingRoom(false)} onCreated={(r) => { setRooms((p) => [...p, r]); setRoomIds((p) => [...p, r.id]); setAddingRoom(false); }} />}
       {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentIds={occs.find((o) => o.activityId === assigning)?.assignedIds ?? []} onPick={(ids) => assign(assigning, ids)} onClose={() => setAssigning(null)} />}
+      {bulk && <DeleteActivitySheet title="" count={picked.length} onClose={() => setBulk(false)} onConfirm={() => removeMany(picked)} />}
       {deleting && <DeleteActivitySheet title={deleting.title} onClose={() => setDeleting(null)} onConfirm={() => remove(deleting.activityId)} />}
     </main>
   );

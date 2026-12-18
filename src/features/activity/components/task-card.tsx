@@ -16,8 +16,16 @@ const pill = "inline-flex items-center gap-0.5 rounded-full px-2.5 py-[3px] text
  * One routine on a day (same card on Home and Activity): title, time / repeat / stars pills, assignee initials and the checklist box.
  * Swipe left (owner/adults) reveals edit and delete. Tapping Assign or the initials opens the assign popup.
  */
-export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelete }: { task: TaskCardData; canManage: boolean; busy: boolean; onToggle: () => void; onAssign: () => void; onDelete: () => void }) {
+export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelete, selecting, selected, onSelect }: { task: TaskCardData; canManage: boolean; busy: boolean; onToggle: () => void; onAssign: () => void; onDelete: () => void; selecting?: boolean; selected?: boolean; onSelect?: () => void }) {
   const router = useRouter();
+  if (selecting) {
+    return (
+      <button role="checkbox" aria-checked={!!selected} onClick={onSelect} className={cn("flex w-full items-center gap-3 rounded-lg bg-card px-4 py-3.5 text-left shadow-card ring-2", selected ? "ring-brand" : "ring-transparent")}>
+        <span className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-xs text-white", selected ? "bg-brand-accent" : "bg-tint ring-1 ring-outline/40")}>{selected && <Check className="size-4" strokeWidth={3} aria-hidden />}</span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-base leading-6 font-semibold">{a.title}</span><span className="mt-0.5 block text-[11px] text-ink-2">{[a.time, a.repeat].filter(Boolean).join(" · ")}</span></span>
+      </button>
+    );
+  }
   return (
     <SwipeCard disabled={!canManage} actions={<>
       <SwipeAction label={`Ubah ${a.title}`} onClick={() => router.push(`/activity-plan/${a.activityId}/edit`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
