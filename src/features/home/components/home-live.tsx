@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AssignSheet } from "@/features/activity/components/assign-sheet";
+import { cn } from "@/lib/utils/cn";
 import { createClient } from "@/lib/supabase/client";
 import { frequencyBadge } from "@/features/activity/recurrence";
 import { initialOf, type Member, type Room as DbRoom } from "@/features/activity/types";
@@ -17,6 +18,14 @@ const TONES: Room["tone"][] = ["mint", "periwinkle", "peach", "teal", "lavender"
 type Props = { householdId: string; today: string; weekFrom: string; weekTo: string; members: Member[]; rooms: DbRoom[]; myMemberId: string; initial: Occurrence[]; stars: Record<string, number>; goal: number; canManage: boolean };
 
 /** Weekly target, day switcher, the day's activities and room progress — all from the household's real routines. */
+function MemberTabs({ members, value, onChange }: { members: Member[]; value: string | null; onChange: (id: string | null) => void }) {
+  if (members.length < 2) return null;
+  const tab = (id: string | null, label: string) => (
+    <button key={id ?? "all"} role="tab" aria-selected={value === id} onClick={() => onChange(id)} className={cn("h-9 shrink-0 rounded-full px-4 text-[13px] font-semibold transition", value === id ? "bg-brand-accent text-white" : "bg-card text-ink-2 shadow-card")}>{label}</button>
+  );
+  return <div role="tablist" aria-label="Filter anggota keluarga" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">{tab(null, "Semua")}{members.map((m) => tab(m.id, m.name))}</div>;
+}
+
 export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms, myMemberId, initial, stars: initialStars, goal, canManage }: Props) {
   const [day, setDay] = useState(today);
   const [occs, setOccs] = useState(initial);
@@ -25,6 +34,7 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [whoId, setWhoId] = useState<string | null>(null); // member tab
   const [assigning, setAssigning] = useState<string | null>(null); // activity id
 
   async function changeDay(next: string) {
@@ -71,7 +81,9 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
   }
 
   const name = (id: string) => members.find((m) => m.id === id)?.name;
-  const dayItems = occs.filter((o) => jakartaDay(o.dueAt) === day);
+  const dayAll = occs.filter((o) => jakartaDay(o.dueAt) === day);
+  const who = members.some((m) => m.id === whoId) ? whoId : null; // member tab; null = everyone
+  const dayItems = who ? dayAll.filter((o) => o.assignedIds.includes(who)) : dayAll;
   const activities: Activity[] = dayItems.map((o) => ({
     id: o.id, activityId: o.activityId, time: o.hasTime ? jakartaTime(o.dueAt) : null, title: o.title, xp: o.reward, done: o.done,
     assignees: o.assignedIds.flatMap((i) => { const n = name(i); return n ? [initialOf(n)] : []; }), repeat: o.rule ? frequencyBadge(o.rule).text : undefined, repeatTone: o.rule ? frequencyBadge(o.rule).tone : undefined,
@@ -86,7 +98,7 @@ export function HomeLive({ householdId, today, weekFrom, weekTo, members, rooms,
   return (
     <>
       <DateSwitcher day={day} today={today} onChange={changeDay} />
-      <TodayActivities target={<WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />} items={activities} onComplete={complete} busyId={busyId} canManage={canManage} onAssign={setAssigning} onDelete={removeActivity} error={error} loading={loading} />
+      <TodayActivities target={<WeeklyTarget target={{ stars: total, goal, done: week.filter((o) => o.done).length, total: week.length, members: members.map((m) => ({ name: m.name, stars: stars[m.id] ?? 0 })) }} />} tabs={<MemberTabs members={members} value={who} onChange={setWhoId} />} emptyFiltered={who ? `Tidak ada aktivitas untuk ${name(who)} hari ini.` : null} items={activities} onComplete={complete} busyId={busyId} canManage={canManage} onAssign={setAssigning} onDelete={removeActivity} error={error} loading={loading} />
       <RoomGrid rooms={roomStats} />
       {assigning && <AssignSheet householdId={householdId} members={members} canManage={canManage} busy={busyId === assigning} currentIds={occs.find((o) => o.activityId === assigning)?.assignedIds ?? []} onPick={(ids) => assign(assigning, ids)} onClose={() => setAssigning(null)} />}
     </>

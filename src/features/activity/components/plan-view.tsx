@@ -24,10 +24,10 @@ import { DeleteActivitySheet } from "./delete-sheet";
 import { MonthOverview } from "./month-overview";
 import { TaskCard } from "./task-card";
 
-type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initialDay: string; initialView: CalendarView; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string; added: string[]; explore: ExploreArticle[]; addParam?: string };
+type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initialDay: string; initialView: CalendarView; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string; existing: { id: string; title: string; roomId: string | null }[]; added: string[]; explore: ExploreArticle[]; addParam?: string };
 
 /** Activity tab: the routines scheduled on a chosen day, per room — same cards as Home (initials + checklist, swipe for edit/delete). */
-export function PlanView({ householdId, rooms: initialRooms, members, today, initialDay, initialView, initial, totalActivities, canManage, initialRoomId, added, explore, addParam }: Props) {
+export function PlanView({ householdId, rooms: initialRooms, members, today, initialDay, initialView, initial, totalActivities, canManage, initialRoomId, added, explore, existing, addParam }: Props) {
   const origin = useOrigin();
   const [rooms, setRooms] = useState(initialRooms);
   const [addingRoom, setAddingRoom] = useState(false);
@@ -199,7 +199,7 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
           <Button variant="warning" size="lg" full disabled={picked.length === 0} onClick={() => setBulk(true)}>Hapus{picked.length ? ` (${picked.length})` : ""}</Button>
         </div>
       )}
-      {catalog && <ActivityCatalogSheet householdId={householdId} rooms={rooms} added={added} explore={explore} onDone={() => router.replace(`/activity-plan?add=${Date.now()}`)} onClose={() => setCatalog(false)} />}
+      {catalog && <ActivityCatalogSheet householdId={householdId} rooms={rooms} added={added} explore={explore} existing={existing} onDone={() => router.replace(`/activity-plan?add=${Date.now()}`)} onClose={() => setCatalog(false)} />}
       {picking && <DatePickerSheet value={day} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}
       {filtering && <FilterSheet canAddRoom={canManage} onAddRoom={() => setAddingRoom(true)} rooms={rooms} members={members} roomIds={roomIds} who={who} status={status} onClose={() => setFiltering(false)} onApply={(r, w, st) => { setRoomIds(r); setWho(w); setStatus(st); }} />}
       {addingRoom && <RoomSheet householdId={householdId} rooms={rooms} onClose={() => setAddingRoom(false)} onCreated={(r) => { setRooms((p) => [...p, r]); setRoomIds((p) => [...p, r.id]); setAddingRoom(false); }} />}

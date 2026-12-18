@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Check, PenLine, Star } from "lucide-react";
+import { BookOpen, Check, PenLine, Search, Star } from "lucide-react";
 import { BottomSheet, SheetBody, SheetFooter } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
@@ -22,18 +22,21 @@ const roomFor = (rooms: Room[], area: string) => rooms.find((r) => (r.category ?
  * Inventory items it needs (missing ones are created with stock 0, so they show up as "needs restocking") and connects the
  * Explore articles of its topic. `added` holds "<catalog_key>:<room_id>" of what the household already has.
  */
-export function ActivityCatalogSheet({ householdId, rooms, added, explore, onDone, onClose }: { onDone: () => void; householdId: string; rooms: Room[]; added: string[]; explore: ExploreArticle[]; onClose: () => void }) {
+export function ActivityCatalogSheet({ householdId, rooms, added, explore, existing, onDone, onClose }: { onDone: () => void; existing: { id: string; title: string; roomId: string | null }[]; householdId: string; rooms: Room[]; added: string[]; explore: ExploreArticle[]; onClose: () => void }) {
   const usable = useMemo(() => PACKAGES.filter((p) => roomFor(rooms, p.area)), [rooms]);
   const areas = useMemo(() => [...new Set(usable.map((p) => p.area))], [usable]);
+  const [q, setQ] = useState("");
   const [area, setArea] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const have = (p: ActivityPackage) => added.includes(`${p.key}:${roomFor(rooms, p.area)!.id}`);
-  const list = usable.filter((p) => !area || p.area === area);
-  const toggle = (p: ActivityPackage) => setPicked((s) => { const n = new Set(s); if (n.has(p.key)) n.delete(p.key); else n.add(p.key); return n; });
+  const needle = q.trim().toLowerCase();
   const articlesOf = (p: ActivityPackage) => explore.filter((a) => a.topics.includes(p.topic));
+  const list = usable.filter((p) => (!area || p.area === area) && (!needle || [p.title, ...p.inventory, ...articlesOf(p).map((a) => a.title)].some((s) => s.toLowerCase().includes(needle))));
+  const made = needle ? existing.filter((a) => a.title.toLowerCase().includes(needle)) : []; // activities already created (catalog or manual)
+  const toggle = (p: ActivityPackage) => setPicked((s) => { const n = new Set(s); if (n.has(p.key)) n.delete(p.key); else n.add(p.key); return n; });
   const n = usable.filter((p) => picked.has(p.key) && !have(p)).length;
 
   async function add() {
@@ -78,11 +81,26 @@ export function ActivityCatalogSheet({ householdId, rooms, added, explore, onDon
     <BottomSheet title="Pilih Aktivitas" onClose={onClose}>
       <SheetBody>
         <p className="text-xs text-ink-2">Aktivitas sudah berisi jadwal, inventaris yang dibutuhkan, dan artikel terkait. Inventaris yang belum ada ditambahkan dengan stok 0.</p>
+        <label className="mt-3 flex items-center gap-2 rounded-full bg-canvas-alt px-4 py-3 ring-1 ring-outline/30">
+          <Search className="size-4 text-ink-2" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari aktivitas" placeholder="Cari aktivitas, inventaris, atau artikel…" className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
+        </label>
         <div role="tablist" aria-label="Ruangan" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {[null, ...areas].map((a) => (
             <button key={a ?? "all"} role="tab" aria-selected={area === a} onClick={() => setArea(a)} className={cn("h-8 shrink-0 rounded-full px-3.5 text-xs font-bold", area === a ? "bg-brand text-white" : "bg-sunken text-ink-2")}>{a ? roomFor(rooms, a)!.name : "Semua"}</button>
           ))}
         </div>
+        {made.length > 0 && (
+          <section aria-label="Sudah dibuat" className="mt-3">
+            <h3 className="text-xs font-bold text-ink-2">Sudah dibuat ({made.length})</h3>
+            <ul className="mt-1.5 flex flex-col gap-1.5">
+              {made.slice(0, 8).map((a) => (
+                <li key={a.id}><Link href={`/activity-plan/${a.id}`} className="flex items-center gap-3 rounded-lg border border-outline/30 bg-canvas-alt px-3 py-2.5"><span className="min-w-0 flex-1 truncate text-sm font-semibold">{a.title}</span><span className="text-[11px] text-ink-2">{rooms.find((r) => r.id === a.roomId)?.name ?? ""}</span></Link></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {made.length > 0 && list.length > 0 && <h3 className="mt-3 text-xs font-bold text-ink-2">Dari katalog</h3>}
         <ul className="mt-3 flex flex-col gap-2">
           {list.map((p) => {
             const exists = have(p); const on = picked.has(p.key); const arts = articlesOf(p); const Icon = roomIcon(p.area);
@@ -105,7 +123,7 @@ export function ActivityCatalogSheet({ householdId, rooms, added, explore, onDon
               </li>
             );
           })}
-          {list.length === 0 && <li className="py-6 text-center text-sm text-ink-2">Belum ada aktivitas siap pakai untuk ruangan ini. Buat sendiri di bawah.</li>}
+          {list.length === 0 && <li className="py-6 text-center text-sm text-ink-2">{needle ? "Tidak ada yang cocok di katalog." : "Belum ada aktivitas siap pakai untuk ruangan ini."} Buat sendiri di bawah.</li>}
         </ul>
         {error && <p role="alert" className="mt-3 text-xs font-semibold text-danger">{error}</p>}
       </SheetBody>

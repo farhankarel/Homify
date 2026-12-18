@@ -26,7 +26,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ room?: string
   const [activities, initial, added, explore] = await Promise.all([listActivities(ctx), loadOccurrences(ctx.supabase, from, to), listCatalogAdded(ctx), listExplore(ctx.supabase)]);
   return (
     <>
-      <PlanView key={add ?? "plan"} added={added} explore={explore} addParam={add} householdId={ctx.householdId} rooms={ctx.rooms} members={ctx.members} today={today} initialDay={day} initialView={view} initial={initial} totalActivities={activities.length} canManage={ctx.canManage} initialRoomId={room} />
+      <PlanView key={add ?? "plan"} existing={activities.map((a) => ({ id: a.id, title: a.title, roomId: a.roomId }))} added={added} explore={explore} addParam={add} householdId={ctx.householdId} rooms={ctx.rooms} members={ctx.members} today={today} initialDay={day} initialView={view} initial={initial} totalActivities={activities.length} canManage={ctx.canManage} initialRoomId={room} />
     </>
   );
 }
