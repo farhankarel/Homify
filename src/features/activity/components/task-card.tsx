@@ -20,14 +20,12 @@ export function TaskCard({ task: a, canManage, busy, onToggle, onAssign, onDelet
   const router = useRouter();
   return (
     <SwipeCard disabled={!canManage} actions={<>
-      <SwipeAction label={`Ubah ${a.title}`} onClick={() => router.push(`/activity-plan/${a.activityId}`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
+      <SwipeAction label={`Ubah ${a.title}`} onClick={() => router.push(`/activity-plan/${a.activityId}/edit`)}><PenLine className="size-[18px]" aria-hidden /></SwipeAction>
       <SwipeAction label={`Hapus ${a.title}`} tone="danger" onClick={onDelete}><Trash2 className="size-[18px]" aria-hidden /></SwipeAction>
     </>}>
       <div className="flex items-center gap-3 px-4 py-3.5">
         <div className="min-w-0 flex-1">
-          {canManage
-            ? <Link href={`/activity-plan/${a.activityId}`} className={cn("block text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</Link>
-            : <p className={cn("text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</p>}
+          <Link href={`/activity-plan/${a.activityId}`} draggable={false} className={cn("block text-base leading-6 font-semibold", a.done && "text-ink-3 line-through")}>{a.title}</Link>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {a.time && <span className={cn(pill, "bg-canvas text-ink")}>{a.time}</span>}
             {a.repeat && <span className={cn(pill, "bg-canvas text-pill-green")}>{a.repeat}</span>}

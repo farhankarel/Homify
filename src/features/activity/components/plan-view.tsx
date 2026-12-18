@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Share2, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils/cn";
 import { addDays, dayLabel, monthLabel, weekLabel, jakartaDay, jakartaTime, shortDayLabel, viewRange, weekdayLabel, type CalendarView } from "@/features/home/day";
 import { loadOccurrences, type Occurrence } from "@/features/home/occurrences";
 import { frequencyBadge } from "../recurrence";
-import { seedRoutines } from "../seed";
+import { ActivityCatalogSheet } from "./catalog-sheet";
+import type { ExploreArticle } from "../explore";
 import { initialOf, type Member, type Room } from "../types";
 import { activityShareText, whatsappShareUrl } from "../share";
 import { RoomSheet } from "./room-sheet";
@@ -23,11 +24,10 @@ import { DeleteActivitySheet } from "./delete-sheet";
 import { MonthOverview } from "./month-overview";
 import { TaskCard } from "./task-card";
 
-type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initialDay: string; initialView: CalendarView; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string };
+type Props = { householdId: string; rooms: Room[]; members: Member[]; today: string; initialDay: string; initialView: CalendarView; initial: Occurrence[]; totalActivities: number; canManage: boolean; initialRoomId?: string; added: string[]; explore: ExploreArticle[]; addParam?: string };
 
 /** Activity tab: the routines scheduled on a chosen day, per room — same cards as Home (initials + checklist, swipe for edit/delete). */
-export function PlanView({ householdId, rooms: initialRooms, members, today, initialDay, initialView, initial, totalActivities, canManage, initialRoomId }: Props) {
-  const router = useRouter();
+export function PlanView({ householdId, rooms: initialRooms, members, today, initialDay, initialView, initial, totalActivities, canManage, initialRoomId, added, explore, addParam }: Props) {
   const origin = useOrigin();
   const [rooms, setRooms] = useState(initialRooms);
   const [addingRoom, setAddingRoom] = useState(false);
@@ -46,6 +46,9 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
   const [deleting, setDeleting] = useState<Occurrence | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState(addParam === "1" && canManage);
+  const router = useRouter();
+  useEffect(() => { if (addParam) window.history.replaceState(null, "", "/activity-plan"); }, [addParam]); // drop ?add=1 so a refresh does not reopen the sheet
 
   /** Moves to `next` day / `nextView`, loading (and materialising) any days of that range we don't have yet. */
   async function go(next: string, nextView: CalendarView = view) {
@@ -83,12 +86,6 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
     setOccs((p) => p.filter((x) => x.activityId !== activityId));
     return true;
   }
-  async function loadSuggested() {
-    setBusyId("seed"); setError(null);
-    try { await seedRoutines(createClient(), householdId, rooms); router.refresh(); } catch { setError("Gagal memuat saran. Coba lagi."); }
-    setBusyId(null);
-  }
-
   const name = (id: string) => members.find((m) => m.id === id)?.name;
   const inRoom = occs.filter((o) => (roomIds.length === 0 || (o.roomId !== null && roomIds.includes(o.roomId))) && (who.length === 0 || who.some((w) => (w === "none" ? o.assignedIds.length === 0 : o.assignedIds.includes(w)))) && (status === "all" || (status === "done" ? o.done : !o.done)));
   const range = viewRange(view, day);
@@ -150,8 +147,8 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
       {totalActivities === 0 && canManage && (
         <div className="mt-6 flex flex-col items-center gap-3 rounded-lg bg-card p-6 text-center shadow-card">
           <Sparkles className="size-6 text-brand" aria-hidden />
-          <p className="text-sm text-ink-2">Belum ada aktivitas. Kami bisa membuat rutinitas awal berdasarkan ruangan Anda.</p>
-          <Button disabled={busyId === "seed" || rooms.length === 0} onClick={loadSuggested}>{busyId === "seed" ? "Memuat…" : "Muat saran rutinitas"}</Button>
+          <p className="text-sm text-ink-2">Belum ada aktivitas. Pilih dari daftar aktivitas siap pakai yang sudah berisi jadwal, inventaris, dan artikel terkait.</p>
+          <Button disabled={rooms.length === 0} onClick={() => setCatalog(true)}>Pilih aktivitas</Button>
         </div>
       )}
 
@@ -180,6 +177,7 @@ export function PlanView({ householdId, rooms: initialRooms, members, today, ini
       )}
 
       <Fab />
+      {catalog && <ActivityCatalogSheet householdId={householdId} rooms={rooms} added={added} explore={explore} onDone={() => router.replace(`/activity-plan?add=${Date.now()}`)} onClose={() => setCatalog(false)} />}
       {picking && <DatePickerSheet value={day} today={today} onClose={() => setPicking(false)} onPick={(d) => { setPicking(false); go(d); }} />}
       {filtering && <FilterSheet canAddRoom={canManage} onAddRoom={() => setAddingRoom(true)} rooms={rooms} members={members} roomIds={roomIds} who={who} status={status} onClose={() => setFiltering(false)} onApply={(r, w, st) => { setRoomIds(r); setWho(w); setStatus(st); }} />}
       {addingRoom && <RoomSheet householdId={householdId} rooms={rooms} onClose={() => setAddingRoom(false)} onCreated={(r) => { setRooms((p) => [...p, r]); setRoomIds((p) => [...p, r.id]); setAddingRoom(false); }} />}

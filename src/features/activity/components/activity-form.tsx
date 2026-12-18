@@ -81,7 +81,7 @@ export function ActivityForm({ mode, householdId, userId, rooms: initialRooms, m
       const added = invIds.filter((x) => !initial.inventoryIds.includes(x));
       if (removed.length) { const { error } = await supabase.from("activity_inventory_items").delete().eq("activity_id", id).in("inventory_item_id", removed); if (error) throw new Error(error.message); }
       if (added.length) { const { error } = await supabase.from("activity_inventory_items").insert(added.map((inventory_item_id) => ({ activity_id: id, inventory_item_id, household_id: householdId }))); if (error) throw new Error(error.message); }
-      router.push(`/activity-plan?room=${roomId}`);
+      router.push(id && edit ? `/activity-plan/${id}` : `/activity-plan?room=${roomId}`);
       router.refresh();
     } catch {
       setError("Gagal menyimpan aktivitas. Coba lagi.");
@@ -125,7 +125,7 @@ export function ActivityForm({ mode, householdId, userId, rooms: initialRooms, m
   return (
     <div className="flex min-h-dvh flex-col bg-canvas-alt">
       <header className="flex items-center gap-3 px-4 pt-4">
-        <Link href="/activity-plan" aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full bg-card shadow-card"><X className="size-5" aria-hidden /></Link>
+        <Link href={edit && initial.id ? `/activity-plan/${initial.id}` : "/activity-plan"} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full bg-card shadow-card"><X className="size-5" aria-hidden /></Link>
         <h1 className="flex-1 text-[17px] font-bold tracking-[-0.425px]">{edit ? "Ubah Aktivitas" : "Aktivitas Baru"}</h1>
         <span className="inline-flex h-7 items-center gap-1 rounded-full bg-peach px-3 text-[11px] font-bold text-on-peach"><Star className="size-3 fill-current" aria-hidden />{initial.reward} Bintang</span>
       </header>

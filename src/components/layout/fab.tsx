@@ -6,7 +6,7 @@ import { BookOpen, ClipboardCheck, Package, Plus, type LucideIcon } from "lucide
 import { cn } from "@/lib/utils/cn";
 
 const ACTIONS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/activity-plan/new", label: "Tambah Aktivitas", icon: ClipboardCheck },
+  { href: "/activity-plan?add=1", label: "Tambah Aktivitas", icon: ClipboardCheck },
   { href: "/inventory?add=1", label: "Tambah Inventaris", icon: Package },
   { href: "/articles?add=1", label: "Tambah Artikel", icon: BookOpen },
 ];

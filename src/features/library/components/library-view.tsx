@@ -13,11 +13,12 @@ import { CATEGORIES, categoryOf } from "../options";
 import { savedLabel } from "../format";
 import { coverOf, type Folder, type LibraryItem } from "../types";
 import { useThumbnailBackfill } from "../use-thumbnail-backfill";
+import type { ExploreArticle } from "@/features/activity/explore";
 import { FolderSheet } from "./folder-sheet";
 import { SaveSheet } from "./save-sheet";
 import { Thumb } from "./thumb";
 
-export function LibraryView({ householdId, userId, initial, folders: initialFolders, today, canManage, openNew }: { householdId: string; userId: string; initial: LibraryItem[]; folders: Folder[]; today: string; canManage: boolean; openNew?: boolean }) {
+export function LibraryView({ householdId, userId, initial, folders: initialFolders, today, canManage, openNew, explore = [] }: { explore?: ExploreArticle[]; householdId: string; userId: string; initial: LibraryItem[]; folders: Folder[]; today: string; canManage: boolean; openNew?: boolean }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [category, setCategory] = useState<string | null>(null); // built-in folder (= category)
@@ -136,6 +137,29 @@ export function LibraryView({ householdId, userId, initial, folders: initialFold
           {list.length === 0 && <li className="rounded-lg bg-card p-5 text-center text-sm text-ink-2 shadow-card">Tidak ada yang cocok.</li>}
         </ul>
       )}
+
+      {explore.length > 0 && !category && !folderId && (() => {
+        const shown = explore.filter((e) => !needle || e.title.toLowerCase().includes(needle) || e.intro.toLowerCase().includes(needle));
+        return shown.length === 0 ? null : (
+          <section aria-labelledby="explore-h" className="mt-6">
+            <div className="flex items-baseline justify-between"><h2 id="explore-h" className="text-lg font-bold tracking-[-0.45px]">Explore</h2><span className="text-[11px] text-ink-2">Artikel umum · tersambung ke aktivitas</span></div>
+            <ul className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+              {shown.map((e) => {
+                const cat = categoryOf(e.category); const Icon = cat?.icon ?? BookOpen;
+                return (
+                  <li key={e.slug} className="w-[200px] shrink-0">
+                    <Link href={`/articles/explore/${e.slug}`} className="flex h-full flex-col gap-2 rounded-lg bg-card p-3.5 shadow-card">
+                      <span className="inline-flex size-9 items-center justify-center rounded-md bg-mint/50 text-on-mint"><Icon className="size-[18px]" aria-hidden /></span>
+                      <span className="line-clamp-2 text-[14px] leading-5 font-bold">{e.title}</span>
+                      <span className="mt-auto text-[11px] text-ink-2">{e.category} · {e.readMinutes} menit</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })()}
 
       {canManage && (
         <div className="fixed inset-x-0 bottom-24 z-10 mx-auto w-full max-w-[430px] px-4">

@@ -42,13 +42,14 @@ export async function listActivities(ctx: Awaited<ReturnType<typeof getActivityC
 }
 
 export async function getActivity(ctx: Awaited<ReturnType<typeof getActivityContext>>, id: string) {
-  const { data } = await ctx.supabase.from("activities").select(`${COLUMNS}, related_content_id`)
+  const { data } = await ctx.supabase.from("activities").select(`${COLUMNS}, related_content_id, catalog_key`)
     .eq("household_id", ctx.householdId).eq("id", id).maybeSingle();
   if (!data) return null;
   const { data: links } = await ctx.supabase.from("activity_inventory_items").select("inventory_item_id").eq("activity_id", id);
   return {
     activity: toActivityRow(data as Raw),
     contentId: (data as { related_content_id: string | null }).related_content_id,
+    catalogKey: (data as { catalog_key: string | null }).catalog_key,
     inventoryIds: (links ?? []).map((l) => l.inventory_item_id as string),
   };
 }
@@ -62,4 +63,10 @@ export async function getFormOptions(ctx: Awaited<ReturnType<typeof getActivityC
     inventory: (inv ?? []).map((i) => ({ id: i.id, name: i.name, location: i.location, category: i.category, quantity: Number(i.quantity), unit: i.unit })),
     library: (lib ?? []).map((c) => ({ id: c.id, title: c.title, platform: c.platform, category: c.category, thumbnail: c.thumbnail_url })),
   };
+}
+
+/** "<catalog_key>:<room_id>" of the catalog activities this household already has (so the catalog can mark them). */
+export async function listCatalogAdded(ctx: Awaited<ReturnType<typeof getActivityContext>>): Promise<string[]> {
+  const { data } = await ctx.supabase.from("activities").select("catalog_key, room_id").eq("household_id", ctx.householdId).eq("is_active", true).not("catalog_key", "is", null);
+  return (data ?? []).map((a) => `${a.catalog_key}:${a.room_id}`);
 }
