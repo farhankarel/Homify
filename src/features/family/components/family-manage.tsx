@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { initialOf, type Member, type Role } from "@/features/activity/types";
+import { WidgetRow } from "./widget-row";
 import { PushToggle, removePushOnThisDevice } from "./push-toggle";
 import { ASSIGNABLE_ROLES, ROLE_LABEL } from "../roles";
 
@@ -161,6 +162,7 @@ export function FamilySettings({ householdId, name, isOwner, canManage, members,
         {!isOwner && <Row icon={LogOut} label="Leave Family" danger onClick={() => { setError(null); setSheet("leave"); }} />}
         {isOwner && <li className="flex items-center gap-3 py-3.5 text-xs text-ink-2"><ShieldCheck className="size-5" aria-hidden />You are the family admin and can&apos;t leave.</li>}
         <PushToggle />
+        <WidgetRow />
         <Row icon={LogOut} label="Log out" onClick={() => open("logout")} />
         {isOwner && <Row icon={Trash2} label="Delete Family" danger onClick={() => open("delfam")} />}
         <Row icon={UserX} label="Delete My Account" danger onClick={() => open("delacc")} />
