@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { roomIcon } from "@/lib/room-icons";
 import { IconWell } from "@/components/shared/icon-well";
 import { ProgressBar } from "@/components/shared/progress-bar";
@@ -12,7 +13,7 @@ export function RoomGrid({ rooms }: { rooms: Room[] }) {
         {rooms.map((r) => {
           const Icon = roomIcon(r.category ?? r.name);
           return (
-            <li key={r.id} className="flex flex-col gap-2 rounded-lg bg-card p-3.5 shadow-card">
+            <li key={r.id}><Link href={`/activity-plan?room=${r.id}`} aria-label={`Lihat aktivitas ${r.name}`} className="flex flex-col gap-2 rounded-lg bg-card p-3.5 shadow-card transition active:scale-[0.98]">
               <div className="flex items-center gap-2">
                 <IconWell tone={r.tone}><Icon className="size-[18px]" /></IconWell>
                 <div className="min-w-0">
@@ -21,7 +22,7 @@ export function RoomGrid({ rooms }: { rooms: Room[] }) {
                 </div>
               </div>
               <ProgressBar value={r.done} max={r.total} label={`${r.name} progress`} />
-            </li>
+            </Link></li>
           );
         })}
       </ul>
