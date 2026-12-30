@@ -24,9 +24,7 @@ const roomFor = (rooms: Room[], area: string) => rooms.find((r) => (r.category ?
  */
 export function ActivityCatalogSheet({ householdId, rooms, added, explore, existing, onDone, onClose }: { onDone: () => void; existing: { id: string; title: string; roomId: string | null }[]; householdId: string; rooms: Room[]; added: string[]; explore: ExploreArticle[]; onClose: () => void }) {
   const usable = useMemo(() => PACKAGES.filter((p) => roomFor(rooms, p.area)), [rooms]);
-  const areas = useMemo(() => [...new Set(usable.map((p) => p.area))], [usable]);
   const [q, setQ] = useState("");
-  const [area, setArea] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +32,7 @@ export function ActivityCatalogSheet({ householdId, rooms, added, explore, exist
   const have = (p: ActivityPackage) => added.includes(`${p.key}:${roomFor(rooms, p.area)!.id}`);
   const needle = q.trim().toLowerCase();
   const articlesOf = (p: ActivityPackage) => explore.filter((a) => a.topics.includes(p.topic));
-  const list = usable.filter((p) => (!area || p.area === area) && (!needle || [p.title, ...p.inventory, ...articlesOf(p).map((a) => a.title)].some((s) => s.toLowerCase().includes(needle))));
+  const list = usable.filter((p) => (!needle || [p.title, ...p.inventory, ...articlesOf(p).map((a) => a.title)].some((s) => s.toLowerCase().includes(needle))));
   const made = needle ? existing.filter((a) => a.title.toLowerCase().includes(needle)) : []; // activities already created (catalog or manual)
   const toggle = (p: ActivityPackage) => setPicked((s) => { const n = new Set(s); if (n.has(p.key)) n.delete(p.key); else n.add(p.key); return n; });
   const n = usable.filter((p) => picked.has(p.key) && !have(p)).length;
@@ -85,11 +83,6 @@ export function ActivityCatalogSheet({ householdId, rooms, added, explore, exist
           <Search className="size-4 text-ink-2" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari aktivitas" placeholder="Cari aktivitas, inventaris, atau artikel…" className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
         </label>
-        <div role="tablist" aria-label="Ruangan" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {[null, ...areas].map((a) => (
-            <button key={a ?? "all"} role="tab" aria-selected={area === a} onClick={() => setArea(a)} className={cn("h-8 shrink-0 rounded-full px-3.5 text-xs font-bold", area === a ? "bg-brand text-white" : "bg-sunken text-ink-2")}>{a ? roomFor(rooms, a)!.name : "Semua"}</button>
-          ))}
-        </div>
         {made.length > 0 && (
           <section aria-label="Sudah dibuat" className="mt-3">
             <h3 className="text-xs font-bold text-ink-2">Sudah dibuat ({made.length})</h3>
