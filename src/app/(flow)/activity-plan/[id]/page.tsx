@@ -28,11 +28,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   if (!found) notFound();
   const { activity: a } = found;
   const topic = packageByKey(found.catalogKey)?.topic ?? null;
-  const [inv, own, explore] = await Promise.all([
+  const [inv, own, explore, logsRes] = await Promise.all([
     found.inventoryIds.length ? ctx.supabase.from("inventory_items").select("id, name, quantity, unit, minimum_stock").in("id", found.inventoryIds).order("name") : Promise.resolve({ data: [] }),
     found.contentId ? ctx.supabase.from("contents").select("id, title, platform").eq("id", found.contentId).maybeSingle() : Promise.resolve({ data: null }),
     exploreForTopic(ctx.supabase, topic),
+    ctx.supabase.from("activity_time_logs").select("id, member_id, started_at, duration_seconds").eq("activity_id", id).order("created_at", { ascending: false }).limit(30),
   ]);
+  const logs = (logsRes.data ?? []) as { id: string; member_id: string | null; started_at: string; duration_seconds: number }[];
+  const avg = logs.length ? Math.round(logs.reduce((n, l) => n + l.duration_seconds, 0) / logs.length) : 0;
+  const dur = (s: number) => (s < 60 ? `${s} dtk` : s < 3600 ? `${Math.round(s / 60)} mnt` : `${Math.floor(s / 3600)} j ${Math.round((s % 3600) / 60)} mnt`);
   const room = ctx.rooms.find((r) => r.id === a.roomId);
   const people = a.assignedIds.flatMap((i) => ctx.members.find((m) => m.id === i) ?? []);
   const freq = frequencyBadge(a.rule);
@@ -63,7 +67,21 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           </dl>
         </section>
 
-        <ActivityTimer activityId={id} />
+        <ActivityTimer activityId={id} householdId={ctx.householdId} memberId={ctx.myMemberId} />
+        {logs.length > 0 && (
+          <section className={card} aria-labelledby="log-h">
+            <div className="flex items-baseline justify-between"><h2 id="log-h" className="text-[15px] font-bold">Riwayat durasi</h2><span className="text-[11px] text-ink-2">{logs.length}x · rata-rata {dur(avg)}</span></div>
+            <ul className="mt-3 flex flex-col gap-2">
+              {logs.slice(0, 5).map((l) => (
+                <li key={l.id} className="flex items-center gap-3 rounded-lg bg-canvas-alt px-3 py-2.5 text-[13px]">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{ctx.members.find((m) => m.id === l.member_id)?.name ?? "Anggota"}</span>
+                  <span className="text-[11px] text-ink-2">{dayLabel(jakartaDay(l.started_at))}</span>
+                  <span className="font-bold tabular-nums">{dur(l.duration_seconds)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className={card} aria-labelledby="inv-h">
           <h2 id="inv-h" className="flex items-center gap-2 text-[15px] font-bold"><Package className="size-[18px]" aria-hidden />Inventaris terkait</h2>
