@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, CalendarClock, ChevronRight, Package, PenLine, Repeat, Star, StickyNote, UsersRound, X } from "lucide-react";
+import { ActivityTimer } from "@/features/activity/components/activity-timer";
 import { Avatar } from "@/components/shared/avatar";
 import { Badge } from "@/components/shared/badge";
 import { getActivity, getActivityContext } from "@/features/activity/data";
@@ -61,6 +62,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             {a.note && <div className="flex items-start gap-3"><StickyNote className="mt-0.5 size-[18px] shrink-0 text-ink-2" aria-hidden /><dt className="sr-only">Catatan</dt><dd>{a.note}</dd></div>}
           </dl>
         </section>
+
+        <ActivityTimer activityId={id} />
 
         <section className={card} aria-labelledby="inv-h">
           <h2 id="inv-h" className="flex items-center gap-2 text-[15px] font-bold"><Package className="size-[18px]" aria-hidden />Inventaris terkait</h2>
