@@ -67,7 +67,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           </dl>
         </section>
 
-        <ActivityTimer activityId={id} householdId={ctx.householdId} memberId={ctx.myMemberId} />
+        <ActivityTimer activityId={id} householdId={ctx.householdId} memberId={ctx.myMemberId} title={a.title} />
         {logs.length > 0 && (
           <section className={card} aria-labelledby="log-h">
             <div className="flex items-baseline justify-between"><h2 id="log-h" className="text-[15px] font-bold">Riwayat durasi</h2><span className="text-[11px] text-ink-2">{logs.length}x · rata-rata {dur(avg)}</span></div>
